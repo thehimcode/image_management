@@ -372,20 +372,53 @@ class ImageEditor {
     async downloadAll() {
         if (this.processedResults.length === 0) return;
 
-        // Create a delay function to prevent overwhelming the browser
-        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-        
-        // Track used filenames to handle duplicates
+        // Show loading state
+        this.downloadAllBtn.textContent = '📦 กำลังสร้าง ZIP...';
+        this.downloadAllBtn.disabled = true;
+
+        try {
+            // Create ZIP file
+            const zip = await this.createZipFile();
+            
+            // Create download link
+            const link = document.createElement('a');
+            link.href = zip.url;
+            link.download = `processed_images_${new Date().getTime()}.zip`;
+            link.style.display = 'none';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Clean up blob URL
+            URL.revokeObjectURL(zip.url);
+            
+            // Show success message
+            this.showDownloadMessage();
+            
+        } catch (error) {
+            console.error('Error creating ZIP:', error);
+            alert('เกิดข้อผิดพลาดในการสร้างไฟล์ ZIP');
+        } finally {
+            // Reset button state
+            this.downloadAllBtn.textContent = '📥 ดาวน์โหลดทั้งหมด';
+            this.downloadAllBtn.disabled = false;
+        }
+    }
+
+    async createZipFile() {
+        // Simple ZIP creation using JSZip-like functionality
+        const files = [];
         const usedFilenames = new Set();
         
-        for (let i = 0; i < this.processedResults.length; i++) {
-            const result = this.processedResults[i];
+        // Prepare all files with unique names
+        for (const result of this.processedResults) {
             let filename = result.filename;
             
             // Handle duplicate filenames
             let counter = 1;
-            const originalName = filename.replace(/\.[^/.]+$/, ''); // Remove extension
-            const extension = filename.match(/\.[^/.]+$/)?.[0] || ''; // Get extension
+            const originalName = filename.replace(/\.[^/.]+$/, '');
+            const extension = filename.match(/\.[^/.]+$/)?.[0] || '';
             
             while (usedFilenames.has(filename)) {
                 filename = `${originalName}_${counter}${extension}`;
@@ -394,24 +427,139 @@ class ImageEditor {
             
             usedFilenames.add(filename);
             
-            // Create and trigger download
-            const link = document.createElement('a');
-            link.href = result.dataUrl;
-            link.download = filename;
-            link.style.display = 'none';
-            
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            // Small delay between downloads to prevent browser blocking
-            if (i < this.processedResults.length - 1) {
-                await delay(200);
-            }
+            // Convert dataURL to blob
+            const blob = this.dataURLtoBlob(result.dataUrl);
+            files.push({ name: filename, blob });
         }
         
-        // Show success message
-        this.showDownloadMessage();
+        // Create ZIP blob
+        const zipBlob = await this.createZipBlob(files);
+        const url = URL.createObjectURL(zipBlob);
+        
+        return { url, blob: zipBlob };
+    }
+
+    dataURLtoBlob(dataURL) {
+        const arr = dataURL.split(',');
+        const mime = arr[0].match(/:(.*?);/)[1];
+        const bstr = atob(arr[1]);
+        let n = bstr.length;
+        const u8arr = new Uint8Array(n);
+        
+        while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+        }
+        
+        return new Blob([u8arr], { type: mime });
+    }
+
+    async createZipBlob(files) {
+        // Create a simple ZIP file structure
+        const zipData = [];
+        let offset = 0;
+        const centralDirectory = [];
+        
+        // Local file headers and data
+        for (const file of files) {
+            const fileName = new TextEncoder().encode(file.name);
+            const fileData = new Uint8Array(await file.blob.arrayBuffer());
+            
+            // Local file header
+            const localHeader = new Uint8Array(30 + fileName.length);
+            const view = new DataView(localHeader.buffer);
+            
+            view.setUint32(0, 0x04034b50, true); // Local file header signature
+            view.setUint16(4, 20, true); // Version needed to extract (2.0)
+            view.setUint16(6, 0, true); // General purpose bit flag
+            view.setUint16(8, 0, true); // Compression method (stored)
+            view.setUint16(10, 0, true); // File last modification time
+            view.setUint16(12, 0, true); // File last modification date
+            view.setUint32(14, this.crc32(fileData), true); // CRC-32
+            view.setUint32(18, fileData.length, true); // Compressed size
+            view.setUint32(22, fileData.length, true); // Uncompressed size
+            view.setUint16(26, fileName.length, true); // File name length
+            view.setUint16(28, 0, true); // Extra field length
+            
+            localHeader.set(fileName, 30);
+            
+            zipData.push(localHeader);
+            zipData.push(fileData);
+            
+            // Store info for central directory
+            centralDirectory.push({
+                fileName,
+                fileData,
+                offset,
+                crc32: this.crc32(fileData)
+            });
+            
+            offset += localHeader.length + fileData.length;
+        }
+        
+        // Central directory
+        const centralDirStart = offset;
+        let centralDirSize = 0;
+        
+        for (const entry of centralDirectory) {
+            const centralHeader = new Uint8Array(46 + entry.fileName.length);
+            const view = new DataView(centralHeader.buffer);
+            
+            view.setUint32(0, 0x02014b50, true); // Central directory header signature
+            view.setUint16(4, 20, true); // Version made by
+            view.setUint16(6, 20, true); // Version needed to extract
+            view.setUint16(8, 0, true); // General purpose bit flag
+            view.setUint16(10, 0, true); // Compression method
+            view.setUint16(12, 0, true); // File last modification time
+            view.setUint16(14, 0, true); // File last modification date
+            view.setUint32(16, entry.crc32, true); // CRC-32
+            view.setUint32(20, entry.fileData.length, true); // Compressed size
+            view.setUint32(24, entry.fileData.length, true); // Uncompressed size
+            view.setUint16(28, entry.fileName.length, true); // File name length
+            view.setUint16(30, 0, true); // Extra field length
+            view.setUint16(32, 0, true); // File comment length
+            view.setUint16(34, 0, true); // Disk number start
+            view.setUint16(36, 0, true); // Internal file attributes
+            view.setUint32(38, 0, true); // External file attributes
+            view.setUint32(42, entry.offset, true); // Local header offset
+            
+            centralHeader.set(entry.fileName, 46);
+            zipData.push(centralHeader);
+            centralDirSize += centralHeader.length;
+        }
+        
+        // End of central directory record
+        const endRecord = new Uint8Array(22);
+        const endView = new DataView(endRecord.buffer);
+        
+        endView.setUint32(0, 0x06054b50, true); // End of central directory signature
+        endView.setUint16(4, 0, true); // Number of this disk
+        endView.setUint16(6, 0, true); // Disk where central directory starts
+        endView.setUint16(8, files.length, true); // Number of central directory records on this disk
+        endView.setUint16(10, files.length, true); // Total number of central directory records
+        endView.setUint32(12, centralDirSize, true); // Size of central directory
+        endView.setUint32(16, centralDirStart, true); // Offset of start of central directory
+        endView.setUint16(20, 0, true); // ZIP file comment length
+        
+        zipData.push(endRecord);
+        
+        return new Blob(zipData, { type: 'application/zip' });
+    }
+
+    crc32(data) {
+        const table = [];
+        for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let j = 0; j < 8; j++) {
+                c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+            }
+            table[i] = c;
+        }
+        
+        let crc = 0 ^ (-1);
+        for (let i = 0; i < data.length; i++) {
+            crc = (crc >>> 8) ^ table[(crc ^ data[i]) & 0xFF];
+        }
+        return (crc ^ (-1)) >>> 0;
     }
 
     showDownloadMessage() {
@@ -429,7 +577,7 @@ class ImageEditor {
                 z-index: 1000;
                 font-weight: 600;
             ">
-                ✅ ดาวน์โหลดทั้งหมด ${this.processedResults.length} ไฟล์เสร็จสิ้น
+                ✅ ดาวน์โหลด ZIP ไฟล์ ${this.processedResults.length} รูปเสร็จสิ้น
             </div>
         `;
         
