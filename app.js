@@ -8,8 +8,17 @@ class ImageEditor {
             filter: 'none',
             brightness: 0,
             contrast: 0,
-            format: 'webp'
+            format: 'webp',
+            watermark: {
+                image: null,
+                opacity: 0.5,
+                size: 5, // percentage of crop area
+                position: 'top-right'
+            }
         };
+        
+        // Store instance for global access
+        ImageEditor.instance = this;
         
         this.init();
     }
@@ -45,6 +54,13 @@ class ImageEditor {
         this.results = document.getElementById('results');
         this.resultsGrid = document.getElementById('resultsGrid');
         this.downloadAllBtn = document.getElementById('downloadAllBtn');
+        
+        // Watermark elements
+        this.watermarkInput = document.getElementById('watermarkInput');
+        this.watermarkOpacity = document.getElementById('watermarkOpacity');
+        this.watermarkOpacityValue = document.getElementById('watermarkOpacityValue');
+        this.watermarkSize = document.getElementById('watermarkSize');
+        this.watermarkSizeValue = document.getElementById('watermarkSizeValue');
         
         // Store processed results for download all
         this.processedResults = [];
@@ -128,6 +144,46 @@ class ImageEditor {
         
         // Download All
         this.downloadAllBtn.addEventListener('click', () => this.downloadAll());
+
+        // Watermark
+        this.watermarkInput.addEventListener('change', (e) => this.handleWatermark(e.target.files[0]));
+        
+        this.watermarkOpacity.addEventListener('input', (e) => {
+            this.settings.watermark.opacity = parseInt(e.target.value) / 100;
+            this.watermarkOpacityValue.textContent = e.target.value + '%';
+            this.updatePreview();
+        });
+
+        this.watermarkSize.addEventListener('input', (e) => {
+            this.settings.watermark.size = parseInt(e.target.value);
+            this.watermarkSizeValue.textContent = e.target.value + '%';
+            this.updatePreview();
+        });
+
+        document.querySelectorAll('[data-watermark-position]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                this.setActive(e.target, '[data-watermark-position]');
+                this.settings.watermark.position = e.target.dataset.watermarkPosition;
+                this.updatePreview();
+            });
+        });
+    }
+
+    async handleWatermark(file) {
+        if (!file || !file.type.startsWith('image/')) {
+            alert('กรุณาเลือกไฟล์รูปภาพสำหรับลายน้ำ');
+            return;
+        }
+
+        try {
+            const img = await this.loadImage(file);
+            this.settings.watermark.image = img;
+            this.updatePreview();
+            console.log('✅ Watermark loaded successfully');
+        } catch (error) {
+            console.error('❌ Error loading watermark:', error);
+            alert('เกิดข้อผิดพลาดในการโหลดลายน้ำ');
+        }
     }
 
     setActive(activeElement, selector) {
@@ -232,6 +288,11 @@ class ImageEditor {
         
         // Reset filter
         this.ctx.filter = 'none';
+        
+        // Draw watermark if available
+        if (this.settings.watermark.image) {
+            this.drawWatermark(displayWidth, displayHeight);
+        }
     }
 
     calculateDisplaySize(img) {
@@ -255,6 +316,110 @@ class ImageEditor {
         }
         
         return filter;
+    }
+
+    drawWatermark(canvasWidth, canvasHeight) {
+        const watermark = this.settings.watermark;
+        
+        // Calculate watermark size (percentage of canvas)
+        const wmSize = Math.min(canvasWidth, canvasHeight) * (watermark.size / 100);
+        const wmScale = wmSize / Math.max(watermark.image.width, watermark.image.height);
+        const wmWidth = watermark.image.width * wmScale;
+        const wmHeight = watermark.image.height * wmScale;
+        
+        // Calculate position
+        let x, y;
+        const padding = 20;
+        
+        switch (watermark.position) {
+            case 'top-left':
+                x = padding;
+                y = padding;
+                break;
+            case 'top-right':
+                x = canvasWidth - wmWidth - padding;
+                y = padding;
+                break;
+            case 'bottom-left':
+                x = padding;
+                y = canvasHeight - wmHeight - padding;
+                break;
+            case 'bottom-right':
+                x = canvasWidth - wmWidth - padding;
+                y = canvasHeight - wmHeight - padding;
+                break;
+            case 'center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            default: // top-right
+                x = canvasWidth - wmWidth - padding;
+                y = padding;
+        }
+        
+        // Save current context
+        this.ctx.save();
+        
+        // Set opacity
+        this.ctx.globalAlpha = watermark.opacity;
+        
+        // Draw watermark
+        this.ctx.drawImage(watermark.image, x, y, wmWidth, wmHeight);
+        
+        // Restore context
+        this.ctx.restore();
+    }
+
+    drawWatermarkOnCanvas(ctx, canvasWidth, canvasHeight) {
+        const watermark = this.settings.watermark;
+        
+        // Calculate watermark size (percentage of canvas)
+        const wmSize = Math.min(canvasWidth, canvasHeight) * (watermark.size / 100);
+        const wmScale = wmSize / Math.max(watermark.image.width, watermark.image.height);
+        const wmWidth = watermark.image.width * wmScale;
+        const wmHeight = watermark.image.height * wmScale;
+        
+        // Calculate position
+        let x, y;
+        const padding = 20;
+        
+        switch (watermark.position) {
+            case 'top-left':
+                x = padding;
+                y = padding;
+                break;
+            case 'top-right':
+                x = canvasWidth - wmWidth - padding;
+                y = padding;
+                break;
+            case 'bottom-left':
+                x = padding;
+                y = canvasHeight - wmHeight - padding;
+                break;
+            case 'bottom-right':
+                x = canvasWidth - wmWidth - padding;
+                y = canvasHeight - wmHeight - padding;
+                break;
+            case 'center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            default: // top-right
+                x = canvasWidth - wmWidth - padding;
+                y = padding;
+        }
+        
+        // Save current context
+        ctx.save();
+        
+        // Set opacity
+        ctx.globalAlpha = watermark.opacity;
+        
+        // Draw watermark
+        ctx.drawImage(watermark.image, x, y, wmWidth, wmHeight);
+        
+        // Restore context
+        ctx.restore();
     }
 
     async processImages() {
@@ -344,6 +509,14 @@ class ImageEditor {
             
             // Draw cropped image
             ctx.drawImage(img, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
+            
+            // Reset filter
+            ctx.filter = 'none';
+            
+            // Draw watermark if available
+            if (this.settings.watermark.image) {
+                this.drawWatermarkOnCanvas(ctx, width, height);
+            }
             
             // Get format settings
             const { mimeType, quality } = this.getFormatSettings();
@@ -464,9 +637,15 @@ class ImageEditor {
             <div class="result-info">
                 <h3>${result.filename}</h3>
                 <p>${result.width} × ${result.height}</p>
-                <a href="${result.dataUrl}" download="${result.filename}" class="btn" style="margin-top: 10px; display: inline-block;">
-                    ดาวน์โหลด
-                </a>
+                <div class="result-actions">
+                    <button class="action-btn download-btn" onclick="this.nextElementSibling.click()" title="ดาวน์โหลด">
+                        📥
+                    </button>
+                    <a href="${result.dataUrl}" download="${result.filename}" style="display: none;"></a>
+                    <button class="action-btn delete-btn" onclick="ImageEditor.instance.deleteResult(${index})" title="ลบรูป">
+                        🗑️
+                    </button>
+                </div>
             </div>
         `;
         
@@ -718,6 +897,50 @@ class ImageEditor {
                 message.parentNode.removeChild(message);
             }
         }, 3000);
+    }
+
+    deleteResult(index) {
+        const item = document.getElementById(`result-item-${index}`);
+        if (!item) return;
+        
+        // Remove from processed results
+        if (this.processedResults[index]) {
+            this.processedResults.splice(index, 1);
+        }
+        
+        // Add delete animation
+        item.style.transform = 'scale(0.8)';
+        item.style.opacity = '0';
+        item.style.transition = 'all 0.3s ease';
+        
+        setTimeout(() => {
+            if (item.parentNode) {
+                item.parentNode.removeChild(item);
+            }
+            
+            // Hide download all button if no results left
+            if (this.processedResults.length === 0) {
+                this.downloadAllBtn.style.display = 'none';
+            }
+            
+            // Re-index remaining items
+            this.reindexResults();
+        }, 300);
+    }
+
+    reindexResults() {
+        const items = this.resultsGrid.querySelectorAll('.result-item');
+        items.forEach((item, newIndex) => {
+            if (!item.classList.contains('processing')) {
+                item.id = `result-item-${newIndex}`;
+                
+                // Update delete button onclick
+                const deleteBtn = item.querySelector('.delete-btn');
+                if (deleteBtn) {
+                    deleteBtn.setAttribute('onclick', `ImageEditor.instance.deleteResult(${newIndex})`);
+                }
+            }
+        });
     }
 }
 
