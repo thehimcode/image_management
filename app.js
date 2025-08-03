@@ -48,8 +48,18 @@ class ImageEditor {
 
     bindEvents() {
         // Upload events
-        this.selectBtn.addEventListener('click', () => this.fileInput.click());
-        this.uploadZone.addEventListener('click', () => this.fileInput.click());
+        this.selectBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.fileInput.click();
+        });
+        
+        this.uploadZone.addEventListener('click', (e) => {
+            // Only trigger file input if clicked on upload zone itself, not on button
+            if (e.target === this.uploadZone || e.target.closest('#selectBtn') === null) {
+                this.fileInput.click();
+            }
+        });
+        
         this.fileInput.addEventListener('change', (e) => this.handleFiles(e.target.files));
         
         // Drag & drop
@@ -188,47 +198,39 @@ class ImageEditor {
         if (!this.images[this.currentIndex]) return;
 
         const img = this.images[this.currentIndex].img;
-        const { width, height } = this.calculateDisplaySize(img);
         
-        this.canvas.width = width;
-        this.canvas.height = height;
+        // Calculate actual crop dimensions from original image
+        const cropData = this.calculateCropDimensions(img);
+        
+        // Calculate display size for preview
+        const maxWidth = 600;
+        const maxHeight = 500;
+        const scale = Math.min(maxWidth / cropData.width, maxHeight / cropData.height, 1);
+        
+        const displayWidth = Math.round(cropData.width * scale);
+        const displayHeight = Math.round(cropData.height * scale);
+        
+        this.canvas.width = displayWidth;
+        this.canvas.height = displayHeight;
         
         // Apply filters
         this.ctx.filter = this.getFilterString();
         
-        // Draw image
-        this.ctx.drawImage(img, 0, 0, width, height);
+        // Draw cropped image
+        this.ctx.drawImage(
+            img, 
+            cropData.sourceX, cropData.sourceY, cropData.sourceWidth, cropData.sourceHeight,
+            0, 0, displayWidth, displayHeight
+        );
         
         // Reset filter
         this.ctx.filter = 'none';
     }
 
     calculateDisplaySize(img) {
-        const maxWidth = 600;
-        const maxHeight = 500;
-        
-        let { width, height } = img;
-        
-        // Calculate crop dimensions
-        if (this.settings.crop !== 'original') {
-            const [ratioW, ratioH] = this.settings.crop.split(':').map(Number);
-            const targetRatio = ratioW / ratioH;
-            const imageRatio = width / height;
-            
-            if (imageRatio > targetRatio) {
-                width = height * targetRatio;
-            } else {
-                height = width / targetRatio;
-            }
-        }
-        
-        // Scale to fit display
-        const scale = Math.min(maxWidth / width, maxHeight / height, 1);
-        
-        return {
-            width: Math.round(width * scale),
-            height: Math.round(height * scale)
-        };
+        // This method is no longer used, replaced by calculateCropDimensions
+        // Keeping for backward compatibility
+        return this.calculateCropDimensions(img);
     }
 
     getFilterString() {
