@@ -260,6 +260,8 @@ class ImageEditor {
     async processImages() {
         if (this.images.length === 0) return;
 
+        console.log('🚀 Starting image processing...', this.images.length, 'images');
+
         // Disable process button and show loading state
         this.processBtn.disabled = true;
         this.processBtn.textContent = '🔄 กำลังประมวลผล...';
@@ -271,25 +273,47 @@ class ImageEditor {
         // Hide download all button initially
         this.downloadAllBtn.style.display = 'none';
         
+        console.log('📋 Creating placeholder items...');
+        
         // Show placeholder items first
         for (let i = 0; i < this.images.length; i++) {
             this.addPlaceholderItem(this.images[i].name, i);
         }
         
+        console.log('✅ Placeholder items created');
+        
+        // Small delay to ensure DOM updates
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+        console.log('🔄 Starting individual image processing...');
+        
         // Process images one by one and update in real-time
         for (let i = 0; i < this.images.length; i++) {
             try {
+                console.log(`Processing image ${i + 1}/${this.images.length}: ${this.images[i].name}`);
+                
+                // Update progress in button before processing
+                this.processBtn.textContent = `🔄 ประมวลผล ${i + 1}/${this.images.length}`;
+                
                 const result = await this.processImage(this.images[i]);
                 this.processedResults.push(result);
+                
+                console.log(`✅ Processed ${this.images[i].name}`);
+                
+                // Small delay to see the loading state
+                await new Promise(resolve => setTimeout(resolve, 500));
+                
                 this.updateResultItem(result, i);
                 
-                // Update progress in button
-                this.processBtn.textContent = `🔄 ประมวลผล ${i + 1}/${this.images.length}`;
+                console.log(`🖼️ Updated UI for ${this.images[i].name}`);
+                
             } catch (error) {
-                console.error('Error processing image:', error);
+                console.error('❌ Error processing image:', error);
                 this.showErrorItem(i);
             }
         }
+        
+        console.log('🎉 All images processed');
         
         // Reset process button
         this.processBtn.disabled = false;
@@ -298,6 +322,7 @@ class ImageEditor {
         // Show download all button when all processing is complete
         if (this.processedResults.length > 0) {
             this.downloadAllBtn.style.display = 'block';
+            console.log('📥 Download all button shown');
         }
     }
 
@@ -409,16 +434,26 @@ class ImageEditor {
             </div>
             <div class="result-info">
                 <h3>${filename}</h3>
-                <p>กำลังประมวลผล...</p>
+                <p>รอประมวลผล...</p>
             </div>
         `;
         
         this.resultsGrid.appendChild(item);
+        
+        // Force DOM update
+        item.offsetHeight;
+        
+        console.log(`Added placeholder for ${filename} at index ${index}`);
     }
 
     updateResultItem(result, index) {
         const item = document.getElementById(`result-item-${index}`);
-        if (!item) return;
+        if (!item) {
+            console.error(`Cannot find result item with index ${index}`);
+            return;
+        }
+        
+        console.log(`Updating result item ${index} with ${result.filename}`);
         
         // Add completion animation
         item.classList.add('completed');
@@ -437,6 +472,9 @@ class ImageEditor {
         
         // Remove processing class
         item.classList.remove('processing');
+        
+        // Force DOM update
+        item.offsetHeight;
     }
 
     showErrorItem(index) {
