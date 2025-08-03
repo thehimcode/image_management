@@ -1,103 +1,148 @@
 # 🖼️ Modern Image Editor
 
-แอปแก้ไขรูปภาพสุดโมเดิร์นที่เขียนด้วย Vanilla JavaScript
+Modern, simple and powerful image processing tool built with vanilla JavaScript and modern web standards.
 
-## ✨ ฟีเจอร์หลัก
+## ✨ Features
 
-- 📁 **อัปโหลดรูปภาพ** - Drag & Drop หรือเลือกไฟล์
-- ✂️ **ครอปรูปภาพ** - อัตราส่วนต่างๆ (1:1, 4:3, 16:9, ต้นฉบับ)
-- 🎨 **ฟิลเตอร์รูปภาพ** - ไม่มี, ขาวดำ, เซเปีย
-- ⚡ **ปรับแสงและสี** - ความสว่าง, คอนทราสต์
-- 💧 **ลายน้ำ** - 9 ตำแหน่ง, ปรับขนาด, ความโปร่งใส
-- 💾 **ส่งออกไฟล์** - WebP, PNG, JPEG
-- 📱 **Responsive Design** - ใช้งานได้ทุกอุปกรณ์
+- **📤 Multiple Image Upload**: Support for drag & drop and file selection
+- **✂️ Smart Cropping**: Various aspect ratios (1:1, 4:3, 16:9, 3:4)
+- **🎨 Image Filters**: Grayscale, Sepia, and more
+- **🔧 Real-time Adjustments**: Brightness and contrast controls
+- **💾 Multiple Formats**: Export to WebP, PNG, or JPEG
+- **📱 Responsive Design**: Works perfectly on mobile and desktop
+- **🚀 Batch Processing**: Process multiple images at once
 
-## 🚀 เริ่มใช้งาน
+## 🛠️ Technology Stack
 
-1. **Clone โปรเจค**
-   ```bash
-   git clone https://github.com/yourusername/modern-image-editor.git
-   cd modern-image-editor
-   ```
+- **Frontend**: HTML5, CSS3, Vanilla JavaScript (ES6+)
+- **Image Processing**: Canvas API
+- **Design**: CSS Grid, Flexbox, CSS Variables
+- **No Dependencies**: Pure web standards, no external libraries
 
-2. **เปิดในเบราว์เซอร์**
-   ```bash
-   # ใช้ Live Server หรือเปิดไฟล์ index.html โดยตรง
-   open index.html
-   ```
+## 🎯 Quick Start
 
-## 🏗️ โครงสร้างโปรเจค
-
-```
-modern-image-editor/
-├── index.html                 # หน้าหลักของแอป
-├── css/
-│   └── styles.css            # CSS สไตล์
-├── js/
-│   ├── main.js               # ไฟล์หลักของแอป
-│   └── modules/
-│       ├── ImageUploader.js  # จัดการการอัปโหลดไฟล์
-│       ├── ImageEditor.js    # จัดการการแก้ไขรูปภาพ
-│       ├── ImageProcessor.js # ประมวลผลรูปภาพ
-│       └── UIController.js   # จัดการ UI และ Event
-└── README.md
-```
-
-## 🛠️ เทคโนโลยีที่ใช้
-
-- **HTML5** - โครงสร้างหน้าเว็บ
-- **CSS3** - การออกแบบและ Responsive
-- **Vanilla JavaScript (ES6+)** - โลจิกของแอป
-- **Canvas API** - การประมวลผลรูปภาพ
-- **File API** - การจัดการไฟล์
-- **CSS Grid & Flexbox** - Layout
-
-## 📋 วิธีการใช้งาน
-
-1. **อัปโหลดรูปภาพ** - ลากไฟล์หรือคลิกเพื่อเลือก
-2. **แก้ไขรูปภาพ** - เลือกอัตราส่วนการครอป, ฟิลเตอร์, ปรับแสง
-3. **เพิ่มลายน้ำ** (ถ้าต้องการ) - อัปโหลดลายน้ำและปรับตำแหน่ง
-4. **ประมวลผล** - คลิกปุ่ม "ประมวลผลทั้งหมด"
-5. **ดาวน์โหลด** - ดาวน์โหลดรูปภาพที่แก้ไขแล้ว
-
-## 🎯 จุดเด่น
-
-- ✅ **ไม่ต้องพึ่ง Framework** - ใช้ Vanilla JavaScript
-- ✅ **Modular Architecture** - แยกความรับผิดชอบชัดเจน
-- ✅ **Modern ES6+** - ใช้ Class, Module, Promise
-- ✅ **Responsive Design** - ใช้งานได้ทุกหน้าจอ
-- ✅ **Performance Optimized** - ประมวลผลรวดเร็ว
-- ✅ **Clean Code** - อ่านง่าย บำรุงรักษาง่าย
-
-## 🤝 การพัฒนา
-
-### การติดตั้ง Development Environment
-
+1. Clone the repository:
 ```bash
-# ใช้ Live Server สำหรับ development
-npm install -g live-server
-
-# เริ่มต้น development server
-live-server
+git clone https://github.com/yourusername/modern-image-editor.git
+cd modern-image-editor
 ```
 
-### โครงสร้าง Module
+2. Open in your browser:
+```bash
+# Simple HTTP server
+python -m http.server 8000
+# or
+npx serve .
+```
 
-แต่ละ Module มีหน้าที่ชัดเจน:
+3. Navigate to `http://localhost:8000`
 
-- **ImageUploader** - จัดการการอัปโหลดและ Drag & Drop
-- **ImageEditor** - แสดงตัวอย่างและแก้ไขรูปภาพ
-- **ImageProcessor** - ประมวลผลรูปภาพสำหรับส่งออก
-- **UIController** - จัดการ UI และ Event Handling
+## 📖 How to Use
+
+1. **Upload Images**: Drag & drop or click to select image files
+2. **Adjust Settings**: Choose crop ratio, filters, and adjustments
+3. **Preview**: See real-time preview of your changes
+4. **Process**: Click "ประมวลผลทั้งหมด" to generate all images
+5. **Download**: Download individual images or all at once
+
+## 🎨 Features in Detail
+
+### Crop Ratios
+- **Original**: Keep original dimensions
+- **1:1**: Perfect square (Instagram posts)
+- **4:3**: Standard photo ratio
+- **16:9**: Widescreen/YouTube format
+- **3:4**: Portrait orientation
+
+### Filters
+- **Normal**: No filter applied
+- **Grayscale**: Black and white conversion
+- **Sepia**: Vintage warm tone
+
+### Adjustments
+- **Brightness**: -50 to +50 range
+- **Contrast**: -50 to +50 range
+
+### Export Formats
+- **WebP**: Modern format, excellent compression
+- **PNG**: Lossless, supports transparency
+- **JPEG**: Universal compatibility
+
+## 🏗️ Architecture
+
+```
+├── index.html          # Main HTML file with embedded CSS
+├── app.js             # Main JavaScript application
+└── README.md          # Documentation
+```
+
+### Key Components
+
+1. **ImageEditor Class**: Main application controller
+2. **File Handling**: Drag & drop and file input processing
+3. **Canvas Processing**: Real-time image manipulation
+4. **UI Controls**: Dynamic button states and slider controls
+5. **Batch Processing**: Multiple image processing pipeline
+
+## 🔧 Development
+
+### Code Structure
+
+```javascript
+class ImageEditor {
+    constructor()        // Initialize application
+    init()              // Setup elements and events
+    handleFiles()       // Process uploaded files
+    updatePreview()     // Real-time canvas updates
+    processImages()     // Batch processing
+}
+```
+
+### Adding New Features
+
+1. **New Filter**: Add case in `getFilterString()` method
+2. **New Crop Ratio**: Add button with `data-crop` attribute
+3. **New Export Format**: Add case in `getFormatSettings()` method
+
+## 🚀 Performance
+
+- **Lazy Loading**: Images processed only when needed
+- **Memory Efficient**: Canvas reuse and proper cleanup
+- **Responsive**: Automatic image scaling for preview
+- **Fast Processing**: Optimized canvas operations
+
+## 🌐 Browser Support
+
+- ✅ Chrome 60+
+- ✅ Firefox 55+
+- ✅ Safari 11+
+- ✅ Edge 79+
+
+## 📱 Mobile Support
+
+- Touch-friendly interface
+- Responsive grid layout
+- Mobile-optimized file picker
+- Gesture support for navigation
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create feature branch: `git checkout -b feature/amazing-feature`
+3. Commit changes: `git commit -m 'Add amazing feature'`
+4. Push to branch: `git push origin feature/amazing-feature`
+5. Open Pull Request
 
 ## 📄 License
 
-MIT License - ใช้งานได้ฟรี
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-## 👨‍💻 ผู้พัฒนา
+## 🙏 Acknowledgments
 
-สร้างด้วยความตั้งใจเพื่อเป็นแอปแก้ไขรูปภาพที่เรียบง่ายและมีประสิทธิภาพ
+- Modern CSS gradients and animations
+- Canvas API for image processing
+- Web standards for accessibility
 
 ---
 
-**🌟 หากชอบโปรเจคนี้ อย่าลืมกด Star ⭐**
+Made with ❤️ for modern web development
