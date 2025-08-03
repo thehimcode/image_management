@@ -260,17 +260,42 @@ class ImageEditor {
     async processImages() {
         if (this.images.length === 0) return;
 
+        // Disable process button and show loading state
+        this.processBtn.disabled = true;
+        this.processBtn.textContent = '🔄 กำลังประมวลผล...';
+
         this.results.style.display = 'block';
         this.resultsGrid.innerHTML = '';
         this.processedResults = []; // Reset processed results
         
+        // Hide download all button initially
+        this.downloadAllBtn.style.display = 'none';
+        
+        // Show placeholder items first
         for (let i = 0; i < this.images.length; i++) {
-            const result = await this.processImage(this.images[i]);
-            this.processedResults.push(result);
-            this.addResultItem(result);
+            this.addPlaceholderItem(this.images[i].name, i);
         }
         
-        // Show download all button if there are results
+        // Process images one by one and update in real-time
+        for (let i = 0; i < this.images.length; i++) {
+            try {
+                const result = await this.processImage(this.images[i]);
+                this.processedResults.push(result);
+                this.updateResultItem(result, i);
+                
+                // Update progress in button
+                this.processBtn.textContent = `🔄 ประมวลผล ${i + 1}/${this.images.length}`;
+            } catch (error) {
+                console.error('Error processing image:', error);
+                this.showErrorItem(i);
+            }
+        }
+        
+        // Reset process button
+        this.processBtn.disabled = false;
+        this.processBtn.textContent = 'ประมวลผลทั้งหมด';
+        
+        // Show download all button when all processing is complete
         if (this.processedResults.length > 0) {
             this.downloadAllBtn.style.display = 'block';
         }
@@ -367,6 +392,72 @@ class ImageEditor {
         `;
         
         this.resultsGrid.appendChild(item);
+    }
+
+    addPlaceholderItem(filename, index) {
+        const item = document.createElement('div');
+        item.className = 'result-item processing';
+        item.id = `result-item-${index}`;
+        
+        item.innerHTML = `
+            <div class="result-image-container">
+                <div class="processing-overlay">
+                    <div class="spinner"></div>
+                    <div class="processing-text">กำลังประมวลผล...</div>
+                </div>
+                <div class="placeholder-image"></div>
+            </div>
+            <div class="result-info">
+                <h3>${filename}</h3>
+                <p>กำลังประมวลผล...</p>
+            </div>
+        `;
+        
+        this.resultsGrid.appendChild(item);
+    }
+
+    updateResultItem(result, index) {
+        const item = document.getElementById(`result-item-${index}`);
+        if (!item) return;
+        
+        // Add completion animation
+        item.classList.add('completed');
+        
+        // Update content
+        item.innerHTML = `
+            <img src="${result.dataUrl}" alt="${result.filename}" class="result-image">
+            <div class="result-info">
+                <h3>${result.filename}</h3>
+                <p>${result.width} × ${result.height}</p>
+                <a href="${result.dataUrl}" download="${result.filename}" class="btn" style="margin-top: 10px; display: inline-block;">
+                    ดาวน์โหลด
+                </a>
+            </div>
+        `;
+        
+        // Remove processing class
+        item.classList.remove('processing');
+    }
+
+    showErrorItem(index) {
+        const item = document.getElementById(`result-item-${index}`);
+        if (!item) return;
+        
+        item.classList.add('error');
+        item.innerHTML = `
+            <div class="result-image-container">
+                <div class="error-overlay">
+                    <div class="error-icon">❌</div>
+                    <div class="error-text">เกิดข้อผิดพลาด</div>
+                </div>
+            </div>
+            <div class="result-info">
+                <h3>เกิดข้อผิดพลาด</h3>
+                <p>ไม่สามารถประมวลผลได้</p>
+            </div>
+        `;
+        
+        item.classList.remove('processing');
     }
 
     async downloadAll() {
