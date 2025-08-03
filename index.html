@@ -250,6 +250,30 @@
             margin-bottom: 20px;
         }
 
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .results-header h2 {
+            margin: 0;
+        }
+
+        .download-all-btn {
+            background: linear-gradient(135deg, #38a169, #2f855a);
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 8px;
+        }
+
+        .download-all-btn:hover {
+            background: linear-gradient(135deg, #2f855a, #276749);
+        }
+
         .results-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -352,6 +376,17 @@
             .option-btn {
                 padding: 8px 12px;
                 font-size: 0.9rem;
+            }
+            
+            .results-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 15px;
+            }
+            
+            .download-all-btn {
+                width: 100%;
+                text-align: center;
             }
         }
 
@@ -460,7 +495,12 @@
 
         <!-- Results -->
         <div class="results" id="results" style="display: none;">
-            <h2>ผลลัพธ์</h2>
+            <div class="results-header">
+                <h2>ผลลัพธ์</h2>
+                <button class="btn download-all-btn" id="downloadAllBtn" style="display: none;">
+                    📥 ดาวน์โหลดทั้งหมด
+                </button>
+            </div>
             <div class="results-grid" id="resultsGrid"></div>
         </div>
     </div>

@@ -44,6 +44,10 @@ class ImageEditor {
         // Results elements
         this.results = document.getElementById('results');
         this.resultsGrid = document.getElementById('resultsGrid');
+        this.downloadAllBtn = document.getElementById('downloadAllBtn');
+        
+        // Store processed results for download all
+        this.processedResults = [];
     }
 
     bindEvents() {
@@ -121,6 +125,9 @@ class ImageEditor {
 
         // Process
         this.processBtn.addEventListener('click', () => this.processImages());
+        
+        // Download All
+        this.downloadAllBtn.addEventListener('click', () => this.downloadAll());
     }
 
     setActive(activeElement, selector) {
@@ -255,10 +262,17 @@ class ImageEditor {
 
         this.results.style.display = 'block';
         this.resultsGrid.innerHTML = '';
+        this.processedResults = []; // Reset processed results
         
         for (let i = 0; i < this.images.length; i++) {
             const result = await this.processImage(this.images[i]);
+            this.processedResults.push(result);
             this.addResultItem(result);
+        }
+        
+        // Show download all button if there are results
+        if (this.processedResults.length > 0) {
+            this.downloadAllBtn.style.display = 'block';
         }
     }
 
@@ -353,6 +367,80 @@ class ImageEditor {
         `;
         
         this.resultsGrid.appendChild(item);
+    }
+
+    async downloadAll() {
+        if (this.processedResults.length === 0) return;
+
+        // Create a delay function to prevent overwhelming the browser
+        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        
+        // Track used filenames to handle duplicates
+        const usedFilenames = new Set();
+        
+        for (let i = 0; i < this.processedResults.length; i++) {
+            const result = this.processedResults[i];
+            let filename = result.filename;
+            
+            // Handle duplicate filenames
+            let counter = 1;
+            const originalName = filename.replace(/\.[^/.]+$/, ''); // Remove extension
+            const extension = filename.match(/\.[^/.]+$/)?.[0] || ''; // Get extension
+            
+            while (usedFilenames.has(filename)) {
+                filename = `${originalName}_${counter}${extension}`;
+                counter++;
+            }
+            
+            usedFilenames.add(filename);
+            
+            // Create and trigger download
+            const link = document.createElement('a');
+            link.href = result.dataUrl;
+            link.download = filename;
+            link.style.display = 'none';
+            
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            // Small delay between downloads to prevent browser blocking
+            if (i < this.processedResults.length - 1) {
+                await delay(200);
+            }
+        }
+        
+        // Show success message
+        this.showDownloadMessage();
+    }
+
+    showDownloadMessage() {
+        const message = document.createElement('div');
+        message.innerHTML = `
+            <div style="
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #38a169, #2f855a);
+                color: white;
+                padding: 15px 25px;
+                border-radius: 10px;
+                box-shadow: 0 4px 15px rgba(56, 161, 105, 0.3);
+                z-index: 1000;
+                font-weight: 600;
+            ">
+                ✅ ดาวน์โหลดทั้งหมด ${this.processedResults.length} ไฟล์เสร็จสิ้น
+            </div>
+        `;
+        
+        document.body.appendChild(message);
+        
+        // Remove message after 3 seconds
+        setTimeout(() => {
+            if (message.parentNode) {
+                message.parentNode.removeChild(message);
+            }
+        }, 3000);
     }
 }
 
