@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Buttons Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#0a0a0a',
+                        'dark-surface': '#1a1a1a', 
+                        'dark-surface-2': '#252525',
+                        'dark-surface-3': '#303030',
+                        'dark-border': '#404040',
+                        'accent-purple': '#8b5cf6',
+                        'accent-blue': '#3b82f6',
+                        'accent-green': '#10b981',
+                        'accent-orange': '#f59e0b'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-dark-bg text-gray-100 dark p-8">
+    <h1 class="text-2xl font-bold mb-4">🔍 Debug Crop Buttons Test</h1>
+    
+    <div class="mb-6">
+        <h2 class="text-lg font-semibold mb-2">Crop Buttons:</h2>
+        <div class="grid grid-cols-3 gap-2">
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="original">
+                ต้นฉบับ
+            </button>
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="1:1">
+                สี่เหลี่ยมจัตุรัส
+            </button>
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="16:9">
+                16:9
+            </button>
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="4:3">
+                4:3
+            </button>
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="3:2">
+                3:2
+            </button>
+            <button class="crop-option bg-gray-700 hover:bg-gray-600 text-gray-200 border border-gray-600 rounded-lg px-4 py-2 transition duration-200" data-ratio="9:16">
+                9:16
+            </button>
+        </div>
+    </div>
+    
+    <div class="mb-6">
+        <h2 class="text-lg font-semibold mb-2">Debug Info:</h2>
+        <div id="debug-info" class="bg-gray-800 p-4 rounded-lg text-sm">
+            <p>Loading debug information...</p>
+        </div>
+    </div>
+    
+    <div class="mb-6">
+        <h2 class="text-lg font-semibold mb-2">Test Controls:</h2>
+        <button id="test-setup" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded mr-2">Setup Event Listeners</button>
+        <button id="test-update" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded mr-2">Test Update Function</button>
+        <button id="test-click" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded">Simulate Click</button>
+    </div>
+
+    <script>
+        let cropRatio = '16:9';
+        
+        // Update function
+        function updateCropButtons() {
+            console.log('🎯 updateCropButtons called, cropRatio:', cropRatio);
+            const cropButtons = document.querySelectorAll('.crop-option');
+            console.log('Found crop buttons:', cropButtons.length);
+            
+            cropButtons.forEach((btn, i) => {
+                const btnRatio = btn.dataset.ratio;
+                const isActive = btnRatio === cropRatio;
+                
+                // ลบ styles เก่าก่อน
+                btn.style.removeProperty('background-color');
+                btn.style.removeProperty('color');
+                btn.style.removeProperty('border-color');
+                btn.style.removeProperty('font-weight');
+                btn.classList.remove('active');
+                
+                if (isActive) {
+                    // Set as active with !important
+                    btn.style.setProperty('background-color', '#1e3a8a', 'important');
+                    btn.style.setProperty('color', '#93c5fd', 'important');
+                    btn.style.setProperty('border-color', '#3b82f6', 'important');
+                    btn.style.setProperty('font-weight', '600', 'important');
+                    btn.style.setProperty('border-width', '2px', 'important');
+                    btn.style.setProperty('box-shadow', '0 0 0 2px rgba(59, 130, 246, 0.3)', 'important');
+                    btn.classList.add('active');
+                    console.log(`✅ Set crop button ${i} as ACTIVE`);
+                } else {
+                    // Set as inactive with !important
+                    btn.style.setProperty('background-color', '#374151', 'important');
+                    btn.style.setProperty('color', '#d1d5db', 'important');
+                    btn.style.setProperty('border-color', '#6b7280', 'important');
+                    btn.style.setProperty('font-weight', '400', 'important');
+                    btn.style.setProperty('border-width', '1px', 'important');
+                    btn.style.setProperty('box-shadow', 'none', 'important');
+                    console.log(`⭕ Set crop button ${i} as INACTIVE`);
+                }
+            });
+            
+            updateDebugInfo();
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            const cropButtons = document.querySelectorAll('.crop-option');
+            console.log('🔧 Setting up event listeners for', cropButtons.length, 'buttons');
+            
+            cropButtons.forEach((btn, index) => {
+                if (btn._hasEventListener) {
+                    console.log(`⚠️ Button ${index} already has event listener, skipping...`);
+                    return;
+                }
+                
+                btn.addEventListener('click', function(e) {
+                    console.log('🎯 CROP BUTTON CLICKED!');
+                    console.log('  - Button ratio:', this.dataset.ratio);
+                    console.log('  - Button text:', this.textContent.trim());
+                    
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    cropRatio = this.dataset.ratio;
+                    console.log('🔄 Updated cropRatio to:', cropRatio);
+                    
+                    updateCropButtons();
+                });
+                
+                btn._hasEventListener = true;
+                btn.style.border = '2px solid green';
+                btn.title = 'Event listener attached - ' + new Date().toLocaleTimeString();
+            });
+        }
+        
+        // Update debug info
+        function updateDebugInfo() {
+            const debugDiv = document.getElementById('debug-info');
+            const cropButtons = document.querySelectorAll('.crop-option');
+            
+            let html = `
+                <p><strong>Current cropRatio:</strong> ${cropRatio}</p>
+                <p><strong>Found buttons:</strong> ${cropButtons.length}</p>
+                <p><strong>Button details:</strong></p>
+                <ul class="list-disc list-inside ml-4">
+            `;
+            
+            cropButtons.forEach((btn, i) => {
+                const computedStyle = window.getComputedStyle(btn);
+                html += `
+                    <li>Button ${i}: ratio="${btn.dataset.ratio}", 
+                        hasListener=${btn._hasEventListener || false}, 
+                        active=${btn.classList.contains('active')},
+                        bgColor=${computedStyle.backgroundColor},
+                        color=${computedStyle.color}
+                    </li>
+                `;
+            });
+            
+            html += '</ul>';
+            debugDiv.innerHTML = html;
+        }
+        
+        // Test controls
+        document.getElementById('test-setup').addEventListener('click', setupEventListeners);
+        document.getElementById('test-update').addEventListener('click', updateCropButtons);
+        document.getElementById('test-click').addEventListener('click', () => {
+            const firstButton = document.querySelector('.crop-option[data-ratio="1:1"]');
+            if (firstButton) {
+                firstButton.click();
+            }
+        });
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🚀 Debug page loaded');
+            updateDebugInfo();
+            setupEventListeners();
+            updateCropButtons();
+        });
+    </script>
+</body>
+</html>
