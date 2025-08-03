@@ -13,9 +13,9 @@
 
         body {
             font-family: 'Segoe UI', system-ui, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d3748 100%);
             min-height: 100vh;
-            color: #333;
+            color: #e2e8f0;
         }
 
         .container {
@@ -26,44 +26,55 @@
 
         .header {
             text-align: center;
-            color: white;
+            color: #ffffff;
             margin-bottom: 40px;
         }
 
         .header h1 {
             font-size: 3rem;
             margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #a0aec0;
+            font-size: 1.1rem;
         }
 
         .upload-zone {
-            background: white;
-            border: 3px dashed #ddd;
+            background: linear-gradient(145deg, #2d3748, #1a202c);
+            border: 3px dashed #4a5568;
             border-radius: 20px;
             padding: 80px 20px;
             text-align: center;
             transition: all 0.3s ease;
             cursor: pointer;
             margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
         }
 
         .upload-zone:hover,
         .upload-zone.drag-over {
             border-color: #667eea;
-            background: #f8f9ff;
+            background: linear-gradient(145deg, #3d4852, #2d3748);
             transform: translateY(-5px);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.3);
         }
 
         .upload-icon {
             font-size: 5rem;
             margin-bottom: 20px;
+            color: #667eea;
         }
 
         .upload-text {
             font-size: 1.5rem;
             margin-bottom: 20px;
-            color: #333;
+            color: #a0aec0;
         }
 
         .btn {
@@ -75,21 +86,25 @@
             font-size: 1.1rem;
             font-weight: 600;
             cursor: pointer;
-            transition: transform 0.3s ease;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            border: 1px solid rgba(102, 126, 234, 0.4);
         }
 
         .btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            background: linear-gradient(135deg, #5a67d8, #6b46c1);
         }
 
         .editor {
             display: none;
-            background: white;
+            background: linear-gradient(145deg, #2d3748, #1a202c);
             border-radius: 20px;
             padding: 30px;
             margin-bottom: 30px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border: 1px solid #4a5568;
         }
 
         .editor-grid {
@@ -99,31 +114,33 @@
         }
 
         .preview-area {
-            background: #f8f9fa;
+            background: linear-gradient(145deg, #1a202c, #2d3748);
             border-radius: 15px;
             padding: 20px;
             text-align: center;
+            border: 1px solid #4a5568;
         }
 
         .preview-canvas {
             max-width: 100%;
             max-height: 500px;
             border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            background: white;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+            background: #000;
             display: block;
         }
 
         .controls {
-            background: #f8f9fa;
+            background: linear-gradient(145deg, #1a202c, #2d3748);
             border-radius: 15px;
             padding: 20px;
+            border: 1px solid #4a5568;
         }
 
         .control-group {
             margin-bottom: 25px;
             padding-bottom: 20px;
-            border-bottom: 1px solid #e9ecef;
+            border-bottom: 1px solid #4a5568;
         }
 
         .control-group:last-child {
@@ -135,7 +152,7 @@
             font-size: 1.1rem;
             font-weight: 600;
             margin-bottom: 15px;
-            color: #333;
+            color: #e2e8f0;
         }
 
         .button-group {
@@ -145,25 +162,29 @@
         }
 
         .option-btn {
-            background: #e9ecef;
-            border: 2px solid #dee2e6;
-            color: #495057;
+            background: linear-gradient(145deg, #4a5568, #2d3748);
+            border: 2px solid #718096;
+            color: #e2e8f0;
             padding: 10px 20px;
             border-radius: 8px;
             cursor: pointer;
             transition: all 0.2s ease;
             font-weight: 500;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
         }
 
         .option-btn:hover {
-            background: #dee2e6;
+            background: linear-gradient(145deg, #718096, #4a5568);
             border-color: #667eea;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
         }
 
         .option-btn.active {
             background: linear-gradient(135deg, #667eea, #764ba2);
             color: white;
             border-color: #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
         }
 
         .slider-group {
@@ -176,13 +197,14 @@
         .slider-group label {
             min-width: 100px;
             font-weight: 500;
+            color: #a0aec0;
         }
 
         .slider {
             flex: 1;
             height: 6px;
             border-radius: 3px;
-            background: #dee2e6;
+            background: #4a5568;
             outline: none;
             appearance: none;
         }
@@ -192,8 +214,19 @@
             width: 20px;
             height: 20px;
             border-radius: 50%;
-            background: #667eea;
+            background: linear-gradient(135deg, #667eea, #764ba2);
             cursor: pointer;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
         }
 
         .slider-value {
@@ -205,10 +238,16 @@
 
         .results {
             display: none;
-            background: white;
+            background: linear-gradient(145deg, #2d3748, #1a202c);
             border-radius: 20px;
             padding: 30px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            border: 1px solid #4a5568;
+        }
+
+        .results h2 {
+            color: #e2e8f0;
+            margin-bottom: 20px;
         }
 
         .results-grid {
@@ -219,14 +258,17 @@
         }
 
         .result-item {
-            background: #f8f9fa;
+            background: linear-gradient(145deg, #1a202c, #2d3748);
             border-radius: 15px;
             overflow: hidden;
             transition: transform 0.3s ease;
+            border: 1px solid #4a5568;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
 
         .result-item:hover {
             transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.4);
         }
 
         .result-image {
@@ -237,6 +279,17 @@
 
         .result-info {
             padding: 15px;
+            color: #e2e8f0;
+        }
+
+        .result-info h3 {
+            color: #e2e8f0;
+            margin-bottom: 5px;
+        }
+
+        .result-info p {
+            color: #a0aec0;
+            margin-bottom: 10px;
         }
 
         .nav-controls {
@@ -247,17 +300,27 @@
         }
 
         .nav-btn {
-            background: #6c757d;
-            color: white;
+            background: linear-gradient(145deg, #4a5568, #2d3748);
+            color: #e2e8f0;
             border: none;
             padding: 10px 20px;
             border-radius: 8px;
             cursor: pointer;
-            transition: background 0.2s ease;
+            transition: all 0.2s ease;
+            border: 1px solid #718096;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
         }
 
         .nav-btn:hover {
-            background: #5a6268;
+            background: linear-gradient(145deg, #718096, #4a5568);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        #imageCounter {
+            color: #a0aec0;
+            font-weight: 600;
+            padding: 10px 15px;
         }
 
         .process-btn {
@@ -279,6 +342,35 @@
             .upload-zone {
                 padding: 50px 15px;
             }
+            
+            .button-group {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+                gap: 8px;
+            }
+            
+            .option-btn {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Scrollbar Styling for Dark Theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a202c;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #5a67d8, #6b46c1);
         }
     </style>
 </head>
@@ -321,7 +413,9 @@
                             <button class="option-btn active" data-crop="original">ต้นฉบับ</button>
                             <button class="option-btn" data-crop="1:1">1:1</button>
                             <button class="option-btn" data-crop="4:3">4:3</button>
+                            <button class="option-btn" data-crop="3:2">3:2</button>
                             <button class="option-btn" data-crop="16:9">16:9</button>
+                            <button class="option-btn" data-crop="9:16">9:16</button>
                         </div>
                     </div>
 
