@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Modern Image Editor</title>
+    <!-- Heroicons CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/heroicons@2.0.18/24/outline/style.css">
     <style>
         * {
             margin: 0;
@@ -66,9 +68,13 @@
         }
 
         .upload-icon {
-            font-size: 5rem;
-            margin-bottom: 20px;
             color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-icon svg {
+            display: block;
+            margin: 0 auto;
         }
 
         .upload-text {
@@ -171,12 +177,23 @@
             background: linear-gradient(145deg, #4a5568, #2d3748);
             border: 2px solid #718096;
             color: #e2e8f0;
-            padding: 10px 20px;
+            padding: 12px 20px;
             border-radius: 8px;
             cursor: pointer;
             transition: all 0.2s ease;
             font-weight: 500;
             box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+            position: relative;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .option-btn * {
+            pointer-events: none;
         }
 
         .option-btn:hover {
@@ -186,11 +203,23 @@
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
         }
 
+        .option-btn:active {
+            transform: scale(0.98);
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
         .option-btn.active {
             background: linear-gradient(135deg, #667eea, #764ba2);
             color: white;
             border-color: #667eea;
             box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .watermark-position-grid .option-btn:active {
+            transform: scale(0.95);
         }
 
         .slider-group {
@@ -551,6 +580,52 @@
             transform: none !important;
         }
 
+        .clear-btn:hover {
+            background: linear-gradient(135deg, #c53030, #9c2626) !important;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(229, 62, 62, 0.4);
+        }
+
+        .watermark-controls.disabled {
+            opacity: 0.5;
+            pointer-events: none;
+            filter: grayscale(0.5);
+        }
+
+        .watermark-controls.disabled .option-btn,
+        .watermark-controls.disabled .slider,
+        .watermark-controls.disabled .slider-value-input,
+        .watermark-controls.disabled .btn {
+            cursor: not-allowed;
+        }
+
+        .watermark-position-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-width: 150px;
+            margin: 0 auto;
+        }
+
+        .watermark-position-grid .option-btn {
+            padding: 12px;
+            min-width: 44px;
+            min-height: 44px;
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .watermark-position-grid .option-btn svg {
+            pointer-events: none;
+            width: 16px !important;
+            height: 16px !important;
+        }
+
         @media (max-width: 768px) {
             .editor-grid {
                 grid-template-columns: 1fr;
@@ -624,13 +699,27 @@
     <div class="container">
         <!-- Header -->
         <div class="header">
-            <h1>🖼️ Modern Image Editor</h1>
+            <h1><svg class="w-12 h-12 inline-block mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 48px; height: 48px;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>Modern Image Editor</h1>
             <p>แอปแก้ไขรูปภาพที่เรียบง่ายและทรงพลัง</p>
+            <div class="header-actions" style="margin-top: 20px;">
+                <button class="btn clear-btn" id="clearDataBtn" style="background: linear-gradient(135deg, #e53e3e, #c53030); padding: 10px 20px; font-size: 0.9rem;">
+                    <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    ลบข้อมูลทั้งหมด
+                </button>
+            </div>
         </div>
 
         <!-- Upload Zone -->
         <div class="upload-zone" id="uploadZone">
-            <div class="upload-icon">📷</div>
+            <div class="upload-icon">
+                <svg class="w-20 h-20 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 80px; height: 80px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+            </div>
             <div class="upload-text">ลาก & วางรูปภาพที่นี่</div>
             <div class="upload-text">หรือ</div>
             <button class="btn" id="selectBtn">เลือกไฟล์</button>
@@ -654,7 +743,12 @@
                 <div class="controls">
                     <!-- Crop Ratio -->
                     <div class="control-group">
-                        <div class="control-title">🔳 อัตราส่วนการครอป</div>
+                        <div class="control-title">
+                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                            </svg>
+                            อัตราส่วนการครอป
+                        </div>
                         <div class="button-group">
                             <button class="option-btn active" data-crop="original">ต้นฉบับ</button>
                             <button class="option-btn" data-crop="1:1">1:1</button>
@@ -667,7 +761,12 @@
 
                     <!-- Filters -->
                     <div class="control-group">
-                        <div class="control-title">🎨 ฟิลเตอร์</div>
+                        <div class="control-title">
+                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4V2a1 1 0 011-1h1a1 1 0 011 1v2h4V2a1 1 0 011-1h1a1 1 0 011 1v2h1a2 2 0 012 2v1H3V6a2 2 0 012-2h1zM3 9h18v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            </svg>
+                            ฟิลเตอร์
+                        </div>
                         <div class="button-group">
                             <button class="option-btn active" data-filter="none">ไม่มี</button>
                             <button class="option-btn" data-filter="grayscale">ขาวดำ</button>
@@ -677,7 +776,12 @@
 
                     <!-- Adjustments -->
                     <div class="control-group">
-                        <div class="control-title">⚡ ปรับแสงและสี</div>
+                        <div class="control-title">
+                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                            </svg>
+                            ปรับแสงและสี
+                        </div>
                         <div class="slider-group">
                             <label>ความสว่าง</label>
                             <input type="range" class="slider" id="brightness" min="-50" max="50" value="0">
@@ -697,36 +801,102 @@
 
                     <!-- Watermark -->
                     <div class="control-group">
-                        <div class="control-title">💧 ลายน้ำ</div>
-                        <div class="watermark-upload">
-                            <input type="file" id="watermarkInput" accept="image/*" style="display: none;">
-                            <button class="btn watermark-btn" onclick="document.getElementById('watermarkInput').click()">
-                                📁 เลือกลายน้ำ
-                            </button>
+                        <div class="control-title">
+                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4 4 4 0 004-4V5z"></path>
+                            </svg>
+                            ลายน้ำ
                         </div>
-                        <div class="slider-group">
-                            <label>ความโปรงใส</label>
-                            <input type="range" class="slider" id="watermarkOpacity" min="10" max="100" value="50">
-                            <input type="number" class="slider-value-input" id="watermarkOpacityInput" min="10" max="100" value="50" title="ความโปรงใส (%)">
+                        <div class="watermark-toggle" style="margin-bottom: 15px;">
+                            <div class="button-group">
+                                <button class="option-btn active" id="watermarkEnabled" data-watermark-enabled="true">เปิดใช้</button>
+                                <button class="option-btn" id="watermarkDisabled" data-watermark-enabled="false">ปิดใช้</button>
+                            </div>
                         </div>
-                        <div class="slider-group">
-                            <label>ขนาด (% พื้นที่)</label>
-                            <input type="range" class="slider" id="watermarkSize" min="2" max="20" value="5">
-                            <input type="number" class="slider-value-input" id="watermarkSizeInput" min="2" max="20" value="5" title="ขนาดลายน้ำ (% พื้นที่)">
-                        </div>
-                        <div class="control-title" style="margin-top: 15px; margin-bottom: 10px; font-size: 0.9rem;">ตำแหน่ง</div>
-                        <div class="button-group">
-                            <button class="option-btn" data-watermark-position="top-left">↖️</button>
-                            <button class="option-btn active" data-watermark-position="top-right">↗️</button>
-                            <button class="option-btn" data-watermark-position="center">⏺️</button>
-                            <button class="option-btn" data-watermark-position="bottom-left">↙️</button>
-                            <button class="option-btn" data-watermark-position="bottom-right">↘️</button>
+                        <div class="watermark-controls" id="watermarkControls">
+                            <div class="watermark-upload">
+                                <input type="file" id="watermarkInput" accept="image/*" style="display: none;">
+                                <button class="btn watermark-btn" onclick="document.getElementById('watermarkInput').click()">
+                                    <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
+                                    </svg>
+                                    เปลี่ยนลายน้ำ (หรือใช้ตัวเริ่มต้น)
+                                </button>
+                            </div>
+                            <div class="slider-group">
+                                <label>ความโปรงใส</label>
+                                <input type="range" class="slider" id="watermarkOpacity" min="10" max="100" value="50">
+                                <input type="number" class="slider-value-input" id="watermarkOpacityInput" min="10" max="100" value="50" title="ความโปรงใส (%)">
+                            </div>
+                            <div class="slider-group">
+                                <label>ขนาด (% พื้นที่)</label>
+                                <input type="range" class="slider" id="watermarkSize" min="2" max="20" value="5">
+                                <input type="number" class="slider-value-input" id="watermarkSizeInput" min="2" max="20" value="5" title="ขนาดลายน้ำ (% พื้นที่)">
+                            </div>
+                            <div class="control-title" style="margin-top: 15px; margin-bottom: 10px; font-size: 0.9rem;">ตำแหน่ง</div>
+                            <div class="watermark-position-grid">
+                                <!-- แถวบน -->
+                                <button class="option-btn" data-watermark-position="top-left" title="บนซ้าย">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7l10 10M7 7h10M7 7v10"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn" data-watermark-position="top-center" title="บนกลาง">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 0L8 8m4-4l4 4"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn active" data-watermark-position="top-right" title="บนขวา">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 7l-10 10M17 7H7M17 7v10"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- แถวกลาง -->
+                                <button class="option-btn" data-watermark-position="middle-left" title="กลางซ้าย">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 12H4m0 0l4-4m-4 4l4 4"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn" data-watermark-position="center" title="กลาง">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn" data-watermark-position="middle-right" title="กลางขวา">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12h2m0 0l-4-4m4 4l-4 4"></path>
+                                    </svg>
+                                </button>
+                                
+                                <!-- แถวล่าง -->
+                                <button class="option-btn" data-watermark-position="bottom-left" title="ล่างซ้าย">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17l10-10M7 17h10M7 17V7"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn" data-watermark-position="bottom-center" title="ล่างกลาง">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18v2m0 0l-4-4m4 4l4-4"></path>
+                                    </svg>
+                                </button>
+                                <button class="option-btn" data-watermark-position="bottom-right" title="ล่างขวา">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17l-10-10M17 17H7M17 17V7"></path>
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Export -->
                     <div class="control-group">
-                        <div class="control-title">💾 รูปแบบไฟล์</div>
+                        <div class="control-title">
+                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                            รูปแบบไฟล์
+                        </div>
                         <div class="button-group">
                             <button class="option-btn active" data-format="webp">WebP</button>
                             <button class="option-btn" data-format="png">PNG</button>
@@ -743,7 +913,10 @@
             <div class="results-header">
                 <h2>ผลลัพธ์</h2>
                 <button class="btn download-all-btn" id="downloadAllBtn" style="display: none;">
-                    📥 ดาวน์โหลดทั้งหมด
+                    <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    ดาวน์โหลดทั้งหมด
                 </button>
             </div>
             <div class="results-grid" id="resultsGrid"></div>

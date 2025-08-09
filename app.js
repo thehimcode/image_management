@@ -11,6 +11,7 @@ class ImageEditor {
             temperature: 6500,
             format: 'webp',
             watermark: {
+                enabled: true, // เปิดใช้ลายน้ำตั้งต้น
                 image: null,
                 opacity: 0.5,
                 size: 5, // percentage of crop area
@@ -21,12 +22,22 @@ class ImageEditor {
         // Store instance for global access
         ImageEditor.instance = this;
         
+        // Storage configuration
+        this.storageKey = 'image-editor-data';
+        this.storageExpiry = 24 * 60 * 60 * 1000; // 24 hours in milliseconds
+        
+        // Default watermark (use existing logo file)
+        this.defaultWatermarkPath = './watermark/Share_SSM_Logo_sqare.png';
+        
         this.init();
     }
 
     init() {
         this.setupElements();
+        this.loadDefaultWatermark(); // Load default watermark
+        this.loadFromStorage(); // Load saved data
         this.bindEvents();
+        this.toggleWatermarkControls(); // Set initial watermark controls state
         console.log('🚀 Modern Image Editor initialized');
     }
 
@@ -67,9 +78,13 @@ class ImageEditor {
         this.watermarkOpacityInput = document.getElementById('watermarkOpacityInput');
         this.watermarkSize = document.getElementById('watermarkSize');
         this.watermarkSizeInput = document.getElementById('watermarkSizeInput');
+        this.watermarkControls = document.getElementById('watermarkControls');
         
         // Store processed results for download all
         this.processedResults = [];
+        
+        // Clear data button
+        this.clearDataBtn = document.getElementById('clearDataBtn');
     }
 
     bindEvents() {
@@ -108,21 +123,42 @@ class ImageEditor {
         this.prevBtn.addEventListener('click', () => this.navigate(-1));
         this.nextBtn.addEventListener('click', () => this.navigate(1));
 
-        // Settings
+        // Settings - Crop buttons with improved event handling
         document.querySelectorAll('[data-crop]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                this.setActive(e.target, '[data-crop]');
-                this.settings.crop = e.target.dataset.crop;
+            const handleCropClick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const button = e.target.closest('[data-crop]');
+                if (!button) return;
+                
+                this.setActive(button, '[data-crop]');
+                this.settings.crop = button.dataset.crop;
                 this.updatePreview();
-            });
+                this.saveToStorage();
+            };
+            
+            btn.addEventListener('click', handleCropClick);
+            btn.addEventListener('touchstart', handleCropClick, { passive: false });
         });
 
+        // Settings - Filter buttons with improved event handling
         document.querySelectorAll('[data-filter]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                this.setActive(e.target, '[data-filter]');
-                this.settings.filter = e.target.dataset.filter;
+            const handleFilterClick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const button = e.target.closest('[data-filter]');
+                if (!button) return;
+                
+                this.setActive(button, '[data-filter]');
+                this.settings.filter = button.dataset.filter;
                 this.updatePreview();
-            });
+                this.saveToStorage();
+            };
+            
+            btn.addEventListener('click', handleFilterClick);
+            btn.addEventListener('touchstart', handleFilterClick, { passive: false });
         });
 
         document.querySelectorAll('[data-format]').forEach(btn => {
@@ -137,6 +173,7 @@ class ImageEditor {
             this.settings.brightness = parseInt(e.target.value);
             this.brightnessInput.value = e.target.value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.brightnessInput.addEventListener('input', (e) => {
@@ -145,12 +182,14 @@ class ImageEditor {
             this.settings.brightness = value;
             this.brightnessSlider.value = value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.contrastSlider.addEventListener('input', (e) => {
             this.settings.contrast = parseInt(e.target.value);
             this.contrastInput.value = e.target.value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.contrastInput.addEventListener('input', (e) => {
@@ -159,12 +198,14 @@ class ImageEditor {
             this.settings.contrast = value;
             this.contrastSlider.value = value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.temperatureSlider.addEventListener('input', (e) => {
             this.settings.temperature = parseInt(e.target.value);
             this.temperatureInput.value = e.target.value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.temperatureInput.addEventListener('input', (e) => {
@@ -173,6 +214,7 @@ class ImageEditor {
             this.settings.temperature = value;
             this.temperatureSlider.value = value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         // Process
@@ -188,6 +230,7 @@ class ImageEditor {
             this.settings.watermark.opacity = parseInt(e.target.value) / 100;
             this.watermarkOpacityInput.value = e.target.value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.watermarkOpacityInput.addEventListener('input', (e) => {
@@ -196,12 +239,14 @@ class ImageEditor {
             this.settings.watermark.opacity = value / 100;
             this.watermarkOpacity.value = value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.watermarkSize.addEventListener('input', (e) => {
             this.settings.watermark.size = parseInt(e.target.value);
             this.watermarkSizeInput.value = e.target.value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
         this.watermarkSizeInput.addEventListener('input', (e) => {
@@ -210,14 +255,120 @@ class ImageEditor {
             this.settings.watermark.size = value;
             this.watermarkSize.value = value;
             this.updatePreview();
+            this.saveToStorage();
         });
 
+        // Watermark position buttons with improved event handling
         document.querySelectorAll('[data-watermark-position]').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                this.setActive(e.target, '[data-watermark-position]');
-                this.settings.watermark.position = e.target.dataset.watermarkPosition;
+            // Remove any existing listeners first
+            btn.replaceWith(btn.cloneNode(true));
+        });
+        
+        // Add fresh event listeners
+        document.querySelectorAll('[data-watermark-position]').forEach(btn => {
+            let isProcessing = false;
+            
+            // Handle both click and touchstart for better mobile support
+            const handlePositionClick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Prevent double-clicks
+                if (isProcessing) return;
+                isProcessing = true;
+                
+                // Get the button element (in case event was triggered by child SVG)
+                const button = e.target.closest('[data-watermark-position]');
+                if (!button) {
+                    isProcessing = false;
+                    return;
+                }
+                
+                // Add visual feedback
+                button.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    button.style.transform = '';
+                }, 100);
+                
+                this.setActive(button, '[data-watermark-position]');
+                this.settings.watermark.position = button.dataset.watermarkPosition;
                 this.updatePreview();
+                this.saveToStorage();
+                
+                // Reset processing flag after a short delay
+                setTimeout(() => {
+                    isProcessing = false;
+                }, 200);
+            };
+            
+            btn.addEventListener('click', handlePositionClick);
+            btn.addEventListener('touchstart', handlePositionClick, { passive: false });
+        });
+
+        // Watermark toggle buttons with improved event handling
+        document.querySelectorAll('[data-watermark-enabled]').forEach(btn => {
+            // Remove any existing listeners first
+            btn.replaceWith(btn.cloneNode(true));
+        });
+        
+        // Add fresh event listeners
+        document.querySelectorAll('[data-watermark-enabled]').forEach(btn => {
+            let isProcessing = false;
+            
+            const handleToggleClick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                // Prevent double-clicks
+                if (isProcessing) return;
+                isProcessing = true;
+                
+                const button = e.target.closest('[data-watermark-enabled]');
+                if (!button) {
+                    isProcessing = false;
+                    return;
+                }
+                
+                // Add visual feedback
+                button.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    button.style.transform = '';
+                }, 100);
+                
+                this.setActive(button, '[data-watermark-enabled]');
+                this.settings.watermark.enabled = button.dataset.watermarkEnabled === 'true';
+                this.toggleWatermarkControls();
+                this.updatePreview();
+                this.saveToStorage();
+                
+                // Reset processing flag after a short delay
+                setTimeout(() => {
+                    isProcessing = false;
+                }, 200);
+            };
+            
+            btn.addEventListener('click', handleToggleClick);
+            btn.addEventListener('touchstart', handleToggleClick, { passive: false });
+        });
+
+        // Clear data button
+        this.clearDataBtn.addEventListener('click', () => this.clearAllData());
+
+        // Auto-save data when settings change
+        ['input', 'change'].forEach(eventType => {
+            document.addEventListener(eventType, (e) => {
+                // Only save on settings changes
+                if (e.target.matches('.slider, .option-btn, input[type="file"]') && this.images.length > 0) {
+                    this.saveToStorage();
+                }
             });
+        });
+
+        // Save before page unload
+        window.addEventListener('beforeunload', () => {
+            if (this.images.length > 0) {
+                this.saveToStorage();
+            }
         });
     }
 
@@ -235,6 +386,60 @@ class ImageEditor {
         } catch (error) {
             console.error('❌ Error loading watermark:', error);
             alert('เกิดข้อผิดพลาดในการโหลดลายน้ำ');
+        }
+    }
+
+    loadDefaultWatermark() {
+        return new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                this.settings.watermark.image = img;
+                console.log('✅ Default watermark loaded from:', this.defaultWatermarkPath);
+                resolve();
+            };
+            img.onerror = () => {
+                console.warn('⚠️ Failed to load default watermark from file, using fallback');
+                // Fallback to SVG if file doesn't exist
+                this.loadFallbackWatermark();
+                resolve();
+            };
+            img.src = this.defaultWatermarkPath;
+        });
+    }
+
+    loadFallbackWatermark() {
+        const fallbackSvg = 'data:image/svg+xml;base64,' + btoa(`
+            <svg width="100" height="100" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                    </linearGradient>
+                </defs>
+                <circle cx="50" cy="50" r="45" fill="url(#logoGrad)" stroke="white" stroke-width="2"/>
+                <path d="M25 40 L50 25 L75 40 L75 65 L50 75 L25 65 Z" fill="white" opacity="0.9"/>
+                <circle cx="35" cy="45" r="3" fill="#667eea"/>
+                <circle cx="65" cy="45" r="3" fill="#667eea"/>
+                <path d="M40 55 Q50 65 60 55" stroke="#667eea" stroke-width="2" fill="none" stroke-linecap="round"/>
+                <text x="50" y="85" text-anchor="middle" font-family="Arial, sans-serif" font-size="8" fill="white" font-weight="bold">LOGO</text>
+            </svg>
+        `);
+        
+        const img = new Image();
+        img.onload = () => {
+            this.settings.watermark.image = img;
+            console.log('✅ Fallback watermark loaded');
+        };
+        img.src = fallbackSvg;
+    }
+
+    toggleWatermarkControls() {
+        if (this.watermarkControls) {
+            if (this.settings.watermark.enabled) {
+                this.watermarkControls.classList.remove('disabled');
+            } else {
+                this.watermarkControls.classList.add('disabled');
+            }
         }
     }
 
@@ -270,6 +475,7 @@ class ImageEditor {
             this.currentIndex = 0;
             this.showEditor();
             this.updatePreview();
+            this.saveToStorage(); // Save after loading images
         }
     }
 
@@ -436,6 +642,9 @@ class ImageEditor {
     drawWatermark(canvasWidth, canvasHeight) {
         const watermark = this.settings.watermark;
         
+        // Skip if watermark is disabled or no image
+        if (!watermark.enabled || !watermark.image) return;
+        
         // Calculate watermark size as percentage of canvas area
         const canvasArea = canvasWidth * canvasHeight;
         const targetWatermarkArea = canvasArea * (watermark.size / 100);
@@ -456,21 +665,37 @@ class ImageEditor {
                 x = padding;
                 y = padding;
                 break;
+            case 'top-center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = padding;
+                break;
             case 'top-right':
                 x = canvasWidth - wmWidth - padding;
                 y = padding;
+                break;
+            case 'middle-left':
+                x = padding;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            case 'center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            case 'middle-right':
+                x = canvasWidth - wmWidth - padding;
+                y = (canvasHeight - wmHeight) / 2;
                 break;
             case 'bottom-left':
                 x = padding;
                 y = canvasHeight - wmHeight - padding;
                 break;
+            case 'bottom-center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = canvasHeight - wmHeight - padding;
+                break;
             case 'bottom-right':
                 x = canvasWidth - wmWidth - padding;
                 y = canvasHeight - wmHeight - padding;
-                break;
-            case 'center':
-                x = (canvasWidth - wmWidth) / 2;
-                y = (canvasHeight - wmHeight) / 2;
                 break;
             default: // top-right
                 x = canvasWidth - wmWidth - padding;
@@ -493,6 +718,9 @@ class ImageEditor {
     drawWatermarkOnCanvas(ctx, canvasWidth, canvasHeight) {
         const watermark = this.settings.watermark;
         
+        // Skip if watermark is disabled or no image
+        if (!watermark.enabled || !watermark.image) return;
+        
         // Calculate watermark size as percentage of canvas area
         const canvasArea = canvasWidth * canvasHeight;
         const targetWatermarkArea = canvasArea * (watermark.size / 100);
@@ -513,21 +741,37 @@ class ImageEditor {
                 x = padding;
                 y = padding;
                 break;
+            case 'top-center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = padding;
+                break;
             case 'top-right':
                 x = canvasWidth - wmWidth - padding;
                 y = padding;
+                break;
+            case 'middle-left':
+                x = padding;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            case 'center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = (canvasHeight - wmHeight) / 2;
+                break;
+            case 'middle-right':
+                x = canvasWidth - wmWidth - padding;
+                y = (canvasHeight - wmHeight) / 2;
                 break;
             case 'bottom-left':
                 x = padding;
                 y = canvasHeight - wmHeight - padding;
                 break;
+            case 'bottom-center':
+                x = (canvasWidth - wmWidth) / 2;
+                y = canvasHeight - wmHeight - padding;
+                break;
             case 'bottom-right':
                 x = canvasWidth - wmWidth - padding;
                 y = canvasHeight - wmHeight - padding;
-                break;
-            case 'center':
-                x = (canvasWidth - wmWidth) / 2;
-                y = (canvasHeight - wmHeight) / 2;
                 break;
             default: // top-right
                 x = canvasWidth - wmWidth - padding;
@@ -613,6 +857,7 @@ class ImageEditor {
         if (this.processedResults.length > 0) {
             this.downloadAllBtn.style.display = 'block';
             console.log('📥 Download all button shown');
+            this.saveToStorage(); // Save after processing
         }
     }
 
@@ -764,11 +1009,15 @@ class ImageEditor {
                 <p>${result.width} × ${result.height}</p>
                 <div class="result-actions">
                     <button class="action-btn download-btn" onclick="this.nextElementSibling.click()" title="ดาวน์โหลด">
-                        📥
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
                     </button>
                     <a href="${result.dataUrl}" download="${result.filename}" style="display: none;"></a>
                     <button class="action-btn delete-btn" onclick="ImageEditor.instance.deleteResult(${index})" title="ลบรูป">
-                        🗑️
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                        </svg>
                     </button>
                 </div>
             </div>
@@ -834,7 +1083,12 @@ class ImageEditor {
             alert('เกิดข้อผิดพลาดในการสร้างไฟล์ ZIP');
         } finally {
             // Reset button state
-            this.downloadAllBtn.textContent = '📥 ดาวน์โหลดทั้งหมด';
+            this.downloadAllBtn.innerHTML = `
+                <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                ดาวน์โหลดทั้งหมด
+            `;
             this.downloadAllBtn.disabled = false;
         }
     }
@@ -1066,6 +1320,190 @@ class ImageEditor {
                 }
             }
         });
+    }
+
+    // localStorage Functions
+    saveToStorage() {
+        try {
+            const data = {
+                timestamp: Date.now(),
+                settings: this.settings,
+                processedResults: this.processedResults.map(result => ({
+                    ...result,
+                    // Don't save actual image data, just metadata
+                    imageData: null
+                })),
+                imagesMetadata: this.images.map(img => ({
+                    name: img.file ? img.file.name : 'unknown',
+                    size: img.file ? img.file.size : 0,
+                    type: img.file ? img.file.type : 'unknown'
+                }))
+            };
+            
+            localStorage.setItem(this.storageKey, JSON.stringify(data));
+            console.log('💾 Data saved to localStorage');
+        } catch (error) {
+            console.warn('⚠️ Failed to save to localStorage:', error);
+        }
+    }
+
+    loadFromStorage() {
+        try {
+            const stored = localStorage.getItem(this.storageKey);
+            if (!stored) return;
+
+            const data = JSON.parse(stored);
+            
+            // Check if data is expired (24 hours)
+            if (Date.now() - data.timestamp > this.storageExpiry) {
+                console.log('🕒 Stored data expired, clearing...');
+                this.clearStorageData();
+                return;
+            }
+
+            // Restore settings
+            if (data.settings) {
+                this.settings = { ...this.settings, ...data.settings };
+                this.restoreSettingsUI();
+            }
+
+            console.log('📂 Data loaded from localStorage');
+        } catch (error) {
+            console.warn('⚠️ Failed to load from localStorage:', error);
+            this.clearStorageData();
+        }
+    }
+
+    restoreSettingsUI() {
+        // Restore slider values
+        if (this.brightnessSlider) {
+            this.brightnessSlider.value = this.settings.brightness;
+            this.brightnessInput.value = this.settings.brightness;
+        }
+        
+        if (this.contrastSlider) {
+            this.contrastSlider.value = this.settings.contrast;
+            this.contrastInput.value = this.settings.contrast;
+        }
+        
+        if (this.temperatureSlider) {
+            this.temperatureSlider.value = this.settings.temperature;
+            this.temperatureInput.value = this.settings.temperature;
+        }
+
+        if (this.watermarkOpacity) {
+            this.watermarkOpacity.value = this.settings.watermark.opacity * 100;
+            this.watermarkOpacityInput.value = this.settings.watermark.opacity * 100;
+        }
+
+        if (this.watermarkSize) {
+            this.watermarkSize.value = this.settings.watermark.size;
+            this.watermarkSizeInput.value = this.settings.watermark.size;
+        }
+
+        // Restore active buttons
+        this.setActiveByValue('[data-crop]', this.settings.crop);
+        this.setActiveByValue('[data-filter]', this.settings.filter);
+        this.setActiveByValue('[data-format]', this.settings.format);
+        this.setActiveByValue('[data-watermark-position]', this.settings.watermark.position);
+        this.setActiveByValue('[data-watermark-enabled]', this.settings.watermark.enabled.toString());
+        
+        // Update watermark controls state
+        this.toggleWatermarkControls();
+    }
+
+    setActiveByValue(selector, value) {
+        const buttons = document.querySelectorAll(selector);
+        buttons.forEach(btn => btn.classList.remove('active'));
+        
+        let dataAttribute;
+        if (selector.includes('crop')) {
+            dataAttribute = 'data-crop';
+        } else if (selector.includes('filter')) {
+            dataAttribute = 'data-filter';
+        } else if (selector.includes('format')) {
+            dataAttribute = 'data-format';
+        } else if (selector.includes('watermark-position')) {
+            dataAttribute = 'data-watermark-position';
+        } else if (selector.includes('watermark-enabled')) {
+            dataAttribute = 'data-watermark-enabled';
+        }
+        
+        const activeBtn = document.querySelector(`${selector}[${dataAttribute}="${value}"]`);
+        if (activeBtn) {
+            activeBtn.classList.add('active');
+        }
+    }
+
+    clearStorageData() {
+        localStorage.removeItem(this.storageKey);
+        console.log('🗑️ Storage data cleared');
+    }
+
+    clearAllData() {
+        if (confirm('คุณต้องการลบข้อมูลทั้งหมดใช่หรือไม่? การกระทำนี้ไม่สามารถย้อนกลับได้')) {
+            // Clear images
+            this.images = [];
+            this.currentIndex = 0;
+            
+            // Clear processed results
+            this.processedResults = [];
+            
+            // Reset settings to default
+            this.settings = {
+                crop: 'original',
+                filter: 'none',
+                brightness: 0,
+                contrast: 0,
+                temperature: 6500,
+                format: 'webp',
+                watermark: {
+                    enabled: true, // เปิดใช้ลายน้ำตั้งต้น
+                    image: null,
+                    opacity: 0.5,
+                    size: 5,
+                    position: 'top-right'
+                }
+            };
+            
+            // Clear UI
+            this.editor.style.display = 'none';
+            this.results.style.display = 'none';
+            this.resultsGrid.innerHTML = '';
+            this.downloadAllBtn.style.display = 'none';
+            
+            // Clear file input
+            this.fileInput.value = '';
+            this.watermarkInput.value = '';
+            
+            // Clear localStorage
+            this.clearStorageData();
+            
+            // Restore UI to defaults
+            this.restoreSettingsUI();
+            
+            // Reload default watermark
+            this.loadDefaultWatermark().then(() => {
+                if (this.images.length > 0) {
+                    this.updatePreview();
+                }
+            });
+            
+            console.log('🧹 All data cleared successfully');
+            
+            // Show success message
+            const originalText = this.clearDataBtn.innerHTML;
+            this.clearDataBtn.innerHTML = `
+                <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                ลบข้อมูลเรียบร้อย
+            `;
+            
+            setTimeout(() => {
+                this.clearDataBtn.innerHTML = originalText;
+            }, 2000);
+        }
     }
 }
 
