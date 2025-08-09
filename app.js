@@ -645,7 +645,7 @@ class ImageEditor {
         // Skip if watermark is disabled or no image
         if (!watermark.enabled || !watermark.image) return;
         
-        // Calculate watermark size as percentage of canvas area
+        // Calculate watermark size as percentage of canvas area (matching processing calculation)
         const canvasArea = canvasWidth * canvasHeight;
         const targetWatermarkArea = canvasArea * (watermark.size / 100);
         
@@ -656,9 +656,12 @@ class ImageEditor {
         const wmWidth = watermark.image.width * areaScale;
         const wmHeight = watermark.image.height * areaScale;
         
-        // Calculate position
+        // Calculate position with consistent padding relative to canvas size
+        // Use percentage-based padding for better consistency across different sizes
+        const paddingPercent = 2; // 2% of smaller dimension
+        const padding = Math.min(canvasWidth, canvasHeight) * (paddingPercent / 100);
+        
         let x, y;
-        const padding = 20;
         
         switch (watermark.position) {
             case 'top-left':
@@ -721,7 +724,7 @@ class ImageEditor {
         // Skip if watermark is disabled or no image
         if (!watermark.enabled || !watermark.image) return;
         
-        // Calculate watermark size as percentage of canvas area
+        // Calculate watermark size as percentage of canvas area (matching preview calculation)
         const canvasArea = canvasWidth * canvasHeight;
         const targetWatermarkArea = canvasArea * (watermark.size / 100);
         
@@ -732,9 +735,12 @@ class ImageEditor {
         const wmWidth = watermark.image.width * areaScale;
         const wmHeight = watermark.image.height * areaScale;
         
-        // Calculate position
+        // Calculate position with consistent padding relative to canvas size
+        // Use percentage-based padding for better consistency across different sizes
+        const paddingPercent = 2; // 2% of smaller dimension
+        const padding = Math.min(canvasWidth, canvasHeight) * (paddingPercent / 100);
+        
         let x, y;
-        const padding = 20;
         
         switch (watermark.position) {
             case 'top-left':
@@ -928,6 +934,14 @@ class ImageEditor {
             height = sourceHeight;
         }
         
+        // Apply maximum dimension constraint (2048px)
+        const maxDimension = 2048;
+        if (width > maxDimension || height > maxDimension) {
+            const scale = Math.min(maxDimension / width, maxDimension / height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+        }
+        
         return { width, height, sourceX, sourceY, sourceWidth, sourceHeight };
     }
 
@@ -969,11 +983,11 @@ class ImageEditor {
         
         item.innerHTML = `
             <div class="result-image-container">
+                <div class="placeholder-image"></div>
                 <div class="processing-overlay">
                     <div class="spinner"></div>
                     <div class="processing-text">กำลังประมวลผล...</div>
                 </div>
-                <div class="placeholder-image"></div>
             </div>
             <div class="result-info">
                 <h3>${filename}</h3>
@@ -1001,9 +1015,25 @@ class ImageEditor {
         // Add completion animation
         item.classList.add('completed');
         
+        // Get original image data URL
+        const originalImage = this.images[index];
+        let originalDataUrl = '';
+        if (originalImage && originalImage.img) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = originalImage.img.naturalWidth;
+            canvas.height = originalImage.img.naturalHeight;
+            ctx.drawImage(originalImage.img, 0, 0);
+            originalDataUrl = canvas.toDataURL('image/png');
+        }
+        
         // Update content
         item.innerHTML = `
-            <img src="${result.dataUrl}" alt="${result.filename}" class="result-image">
+            <div class="result-image-container">
+                ${originalDataUrl ? `<img src="${originalDataUrl}" alt="ภาพต้นฉบับ" class="original-image">` : ''}
+                <img src="${result.dataUrl}" alt="${result.filename}" class="result-image">
+                ${originalDataUrl ? `<div class="result-image-overlay">ภาพประมวลผลแล้ว</div>` : ''}
+            </div>
             <div class="result-info">
                 <h3>${result.filename}</h3>
                 <p>${result.width} × ${result.height}</p>
@@ -1037,6 +1067,7 @@ class ImageEditor {
         item.classList.add('error');
         item.innerHTML = `
             <div class="result-image-container">
+                <div class="placeholder-image"></div>
                 <div class="error-overlay">
                     <div class="error-icon">❌</div>
                     <div class="error-text">เกิดข้อผิดพลาด</div>
