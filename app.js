@@ -223,6 +223,9 @@ class ImageEditor {
         // Download All
         this.downloadAllBtn.addEventListener('click', () => this.downloadAll());
 
+        // Setup drag-and-drop for result images
+        this.setupDragAndDrop();
+
         // Watermark
         this.watermarkInput.addEventListener('change', (e) => this.handleWatermark(e.target.files[0]));
         
@@ -1031,8 +1034,11 @@ class ImageEditor {
         item.innerHTML = `
             <div class="result-image-container">
                 ${originalDataUrl ? `<img src="${originalDataUrl}" alt="ภาพต้นฉบับ" class="original-image">` : ''}
-                <img src="${result.dataUrl}" alt="${result.filename}" class="result-image">
+                <img src="${result.dataUrl}" alt="${result.filename}" class="result-image" draggable="true" data-filename="${result.filename}" data-download-url="${result.dataUrl}">
                 ${originalDataUrl ? `<div class="result-image-overlay">ภาพประมวลผลแล้ว</div>` : ''}
+                <div class="drag-hint">
+                    <i class="fas fa-mouse"></i> ลากเพื่อดาวน์โหลด
+                </div>
             </div>
             <div class="result-info">
                 <h3>${result.filename}</h3>
@@ -1535,6 +1541,34 @@ class ImageEditor {
                 this.clearDataBtn.innerHTML = originalText;
             }, 2000);
         }
+    }
+
+    setupDragAndDrop() {
+        // Setup drag and drop for result images
+        document.addEventListener('dragstart', (e) => {
+            const target = e.target;
+            if (target.classList.contains('result-image') && target.dataset.filename) {
+                const filename = target.dataset.filename;
+                const downloadUrl = target.dataset.downloadUrl;
+                
+                // Create a virtual file for drag and drop
+                e.dataTransfer.setData('DownloadURL', `image/${filename.split('.').pop()}:${filename}:${downloadUrl}`);
+                e.dataTransfer.effectAllowed = 'copy';
+                
+                // Add visual feedback
+                target.style.opacity = '0.5';
+                
+                console.log(`🖱️ Started dragging: ${filename}`);
+            }
+        });
+
+        document.addEventListener('dragend', (e) => {
+            const target = e.target;
+            if (target.classList.contains('result-image')) {
+                // Remove visual feedback
+                target.style.opacity = '';
+            }
+        });
     }
 }
 

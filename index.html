@@ -143,15 +143,15 @@
         }
 
         .controls {
-            background: linear-gradient(145deg, #1a202c, #2d3748);
-            border-radius: 15px;
-            padding: 20px;
-            border: 1px solid #4a5568;
+            background: transparent;
+            border-radius: 0;
+            padding: 10px;
+            border: none;
         }
 
         .control-group {
-            margin-bottom: 25px;
-            padding-bottom: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
             border-bottom: 1px solid #4a5568;
         }
 
@@ -163,7 +163,7 @@
         .control-title {
             font-size: 1.1rem;
             font-weight: 600;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
             color: #e2e8f0;
         }
 
@@ -276,30 +276,44 @@
         }
 
         .slider-value-input {
-            min-width: 60px;
-            width: 60px;
+            min-width: 80px;
+            width: 80px;
             padding: 6px 8px;
             background: transparent;
-            border: 2px solid #667eea;
-            border-radius: 6px;
+            border: none;
+            border-radius: 0;
             color: #667eea;
             text-align: center;
             font-size: 0.9rem;
             font-weight: 500;
             flex-shrink: 0;
             transition: all 0.2s ease;
+            outline: none;
         }
 
         .slider-value-input:focus {
             outline: none;
-            border-color: #5a67d8;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+            border: none;
+            box-shadow: none;
             background: rgba(102, 126, 234, 0.1);
+            color: #5a67d8;
         }
 
         .slider-value-input:hover {
-            border-color: #5a67d8;
             background: rgba(102, 126, 234, 0.05);
+            color: #5a67d8;
+        }
+
+        /* ปรับสี hover สำหรับปุ่ม spin ของ number input */
+        .slider-value-input::-webkit-outer-spin-button,
+        .slider-value-input::-webkit-inner-spin-button {
+            -webkit-appearance: auto;
+            margin: 0;
+        }
+
+        .slider-value-input[type=number] {
+            -moz-appearance: auto;
+            appearance: auto;
         }
 
         .results {
@@ -414,6 +428,11 @@
             display: block;
             transition: opacity 0.3s ease;
             z-index: 10;
+            cursor: grab;
+        }
+
+        .result-image:active {
+            cursor: grabbing;
         }
 
         .result-image-container .original-image {
@@ -451,6 +470,25 @@
         }
 
         .result-image-container:hover .result-image-overlay {
+            opacity: 1;
+        }
+
+        .drag-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(102, 126, 234, 0.9);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .result-image-container:hover .drag-hint {
             opacity: 1;
         }
 
@@ -845,7 +883,7 @@
                             <input type="number" class="slider-value-input" id="contrastInput" min="-50" max="50" value="0" title="ค่าคอนทราสต์">
                         </div>
                         <div class="slider-group">
-                            <label>อุณหภูมิสี</label>
+                            <label>อุณหภูมิสี (K)</label>
                             <input type="range" class="slider" id="temperature" min="2000" max="8000" value="6500" step="100">
                             <input type="number" class="slider-value-input" id="temperatureInput" min="2000" max="8000" value="6500" step="100" title="อุณหภูมิสีในแคลวิน">
                         </div>
