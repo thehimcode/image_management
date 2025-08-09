@@ -8,6 +8,7 @@ class ImageEditor {
             filter: 'none',
             brightness: 0,
             contrast: 0,
+            temperature: 6500,
             format: 'webp',
             watermark: {
                 image: null,
@@ -46,8 +47,13 @@ class ImageEditor {
         // Control elements
         this.brightnessSlider = document.getElementById('brightness');
         this.contrastSlider = document.getElementById('contrast');
-        this.brightnessValue = document.getElementById('brightnessValue');
-        this.contrastValue = document.getElementById('contrastValue');
+        this.temperatureSlider = document.getElementById('temperature');
+        
+        // Input elements (combined value + input)
+        this.brightnessInput = document.getElementById('brightnessInput');
+        this.contrastInput = document.getElementById('contrastInput');
+        this.temperatureInput = document.getElementById('temperatureInput');
+        
         this.processBtn = document.getElementById('processBtn');
         
         // Results elements
@@ -58,9 +64,9 @@ class ImageEditor {
         // Watermark elements
         this.watermarkInput = document.getElementById('watermarkInput');
         this.watermarkOpacity = document.getElementById('watermarkOpacity');
-        this.watermarkOpacityValue = document.getElementById('watermarkOpacityValue');
+        this.watermarkOpacityInput = document.getElementById('watermarkOpacityInput');
         this.watermarkSize = document.getElementById('watermarkSize');
-        this.watermarkSizeValue = document.getElementById('watermarkSizeValue');
+        this.watermarkSizeInput = document.getElementById('watermarkSizeInput');
         
         // Store processed results for download all
         this.processedResults = [];
@@ -126,16 +132,46 @@ class ImageEditor {
             });
         });
 
-        // Sliders
+        // Sliders and Inputs with unit display
         this.brightnessSlider.addEventListener('input', (e) => {
             this.settings.brightness = parseInt(e.target.value);
-            this.brightnessValue.textContent = e.target.value;
+            this.brightnessInput.value = e.target.value;
+            this.updatePreview();
+        });
+
+        this.brightnessInput.addEventListener('input', (e) => {
+            const value = Math.max(-50, Math.min(50, parseInt(e.target.value) || 0));
+            e.target.value = value;
+            this.settings.brightness = value;
+            this.brightnessSlider.value = value;
             this.updatePreview();
         });
 
         this.contrastSlider.addEventListener('input', (e) => {
             this.settings.contrast = parseInt(e.target.value);
-            this.contrastValue.textContent = e.target.value;
+            this.contrastInput.value = e.target.value;
+            this.updatePreview();
+        });
+
+        this.contrastInput.addEventListener('input', (e) => {
+            const value = Math.max(-50, Math.min(50, parseInt(e.target.value) || 0));
+            e.target.value = value;
+            this.settings.contrast = value;
+            this.contrastSlider.value = value;
+            this.updatePreview();
+        });
+
+        this.temperatureSlider.addEventListener('input', (e) => {
+            this.settings.temperature = parseInt(e.target.value);
+            this.temperatureInput.value = e.target.value;
+            this.updatePreview();
+        });
+
+        this.temperatureInput.addEventListener('input', (e) => {
+            const value = Math.max(2000, Math.min(8000, parseInt(e.target.value) || 6500));
+            e.target.value = value;
+            this.settings.temperature = value;
+            this.temperatureSlider.value = value;
             this.updatePreview();
         });
 
@@ -150,13 +186,29 @@ class ImageEditor {
         
         this.watermarkOpacity.addEventListener('input', (e) => {
             this.settings.watermark.opacity = parseInt(e.target.value) / 100;
-            this.watermarkOpacityValue.textContent = e.target.value + '%';
+            this.watermarkOpacityInput.value = e.target.value;
+            this.updatePreview();
+        });
+
+        this.watermarkOpacityInput.addEventListener('input', (e) => {
+            const value = Math.max(10, Math.min(100, parseInt(e.target.value) || 50));
+            e.target.value = value;
+            this.settings.watermark.opacity = value / 100;
+            this.watermarkOpacity.value = value;
             this.updatePreview();
         });
 
         this.watermarkSize.addEventListener('input', (e) => {
             this.settings.watermark.size = parseInt(e.target.value);
-            this.watermarkSizeValue.textContent = e.target.value + '%';
+            this.watermarkSizeInput.value = e.target.value;
+            this.updatePreview();
+        });
+
+        this.watermarkSizeInput.addEventListener('input', (e) => {
+            const value = Math.max(2, Math.min(20, parseInt(e.target.value) || 5));
+            e.target.value = value;
+            this.settings.watermark.size = value;
+            this.watermarkSize.value = value;
             this.updatePreview();
         });
 
@@ -306,6 +358,12 @@ class ImageEditor {
         filter += `brightness(${100 + this.settings.brightness}%) `;
         filter += `contrast(${100 + this.settings.contrast}%) `;
         
+        // Add color temperature filter
+        const tempFilter = this.getTemperatureFilter(this.settings.temperature);
+        if (tempFilter) {
+            filter += tempFilter + ' ';
+        }
+        
         switch (this.settings.filter) {
             case 'grayscale':
                 filter += 'grayscale(100%) ';
@@ -318,14 +376,76 @@ class ImageEditor {
         return filter;
     }
 
+    getTemperatureFilter(kelvin) {
+        // Convert Kelvin to RGB adjustments
+        // Simplified color temperature approximation
+        let r, g, b;
+        
+        if (kelvin >= 6600) {
+            // Cool temperatures (blue-ish)
+            const temp = kelvin / 100 - 60;
+            r = 329.698727446 * Math.pow(temp, -0.1332047592);
+            g = 288.1221695283 * Math.pow(temp, -0.0755148492);
+            b = 255;
+        } else if (kelvin >= 2000) {
+            // Warm temperatures (red/yellow-ish)
+            const temp = kelvin / 100;
+            
+            if (temp <= 19) {
+                r = 255;
+            } else {
+                r = 329.698727446 * Math.pow(temp - 10, -0.1332047592);
+            }
+            
+            if (temp <= 6) {
+                g = 0;
+            } else if (temp <= 19) {
+                g = 99.4708025861 * Math.log(temp) - 161.1195681661;
+            } else {
+                g = 288.1221695283 * Math.pow(temp - 10, -0.0755148492);
+            }
+            
+            if (temp >= 19) {
+                b = 255;
+            } else if (temp >= 10) {
+                b = 138.5177312231 * Math.log(temp - 10) - 305.0447927307;
+            } else {
+                b = 0;
+            }
+        }
+        
+        // Normalize to 0-255 range
+        r = Math.max(0, Math.min(255, r)) / 255;
+        g = Math.max(0, Math.min(255, g)) / 255;
+        b = Math.max(0, Math.min(255, b)) / 255;
+        
+        // Create sepia-like matrix effect for color temperature
+        const strength = Math.abs(kelvin - 6500) / 2500; // 0-1 strength based on deviation from neutral
+        
+        if (kelvin < 6500) {
+            // Warm (more red/yellow)
+            return `sepia(${strength * 0.3}) saturate(${1 + strength * 0.2}) hue-rotate(${-10 * strength}deg)`;
+        } else if (kelvin > 6500) {
+            // Cool (more blue)
+            return `saturate(${1 + strength * 0.1}) hue-rotate(${15 * strength}deg)`;
+        }
+        
+        return '';
+    }
+
     drawWatermark(canvasWidth, canvasHeight) {
         const watermark = this.settings.watermark;
         
-        // Calculate watermark size (percentage of canvas)
-        const wmSize = Math.min(canvasWidth, canvasHeight) * (watermark.size / 100);
-        const wmScale = wmSize / Math.max(watermark.image.width, watermark.image.height);
-        const wmWidth = watermark.image.width * wmScale;
-        const wmHeight = watermark.image.height * wmScale;
+        // Calculate watermark size as percentage of canvas area
+        const canvasArea = canvasWidth * canvasHeight;
+        const targetWatermarkArea = canvasArea * (watermark.size / 100);
+        
+        // Calculate scale to achieve target area while maintaining aspect ratio
+        const watermarkArea = watermark.image.width * watermark.image.height;
+        const areaScale = Math.sqrt(targetWatermarkArea / watermarkArea);
+        
+        const wmWidth = watermark.image.width * areaScale;
+        const wmHeight = watermark.image.height * areaScale;
         
         // Calculate position
         let x, y;
@@ -373,11 +493,16 @@ class ImageEditor {
     drawWatermarkOnCanvas(ctx, canvasWidth, canvasHeight) {
         const watermark = this.settings.watermark;
         
-        // Calculate watermark size (percentage of canvas)
-        const wmSize = Math.min(canvasWidth, canvasHeight) * (watermark.size / 100);
-        const wmScale = wmSize / Math.max(watermark.image.width, watermark.image.height);
-        const wmWidth = watermark.image.width * wmScale;
-        const wmHeight = watermark.image.height * wmScale;
+        // Calculate watermark size as percentage of canvas area
+        const canvasArea = canvasWidth * canvasHeight;
+        const targetWatermarkArea = canvasArea * (watermark.size / 100);
+        
+        // Calculate scale to achieve target area while maintaining aspect ratio
+        const watermarkArea = watermark.image.width * watermark.image.height;
+        const areaScale = Math.sqrt(targetWatermarkArea / watermarkArea);
+        
+        const wmWidth = watermark.image.width * areaScale;
+        const wmHeight = watermark.image.height * areaScale;
         
         // Calculate position
         let x, y;
