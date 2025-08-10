@@ -343,16 +343,137 @@
             color: #5a67d8;
         }
 
-        /* ปรับสี hover สำหรับปุ่ม spin ของ number input */
-        .slider-value-input::-webkit-outer-spin-button,
-        .slider-value-input::-webkit-inner-spin-button {
-            -webkit-appearance: auto;
+        /* ซ่อน spinner เดิมทั้งหมด */
+        .slider-value-input::-webkit-inner-spin-button, 
+        .slider-value-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
             margin: 0;
         }
 
         .slider-value-input[type=number] {
-            -moz-appearance: auto;
-            appearance: auto;
+            -moz-appearance: textfield; /* สำหรับ Firefox */
+            appearance: textfield;
+        }
+
+        /* สร้าง wrapper สำหรับ custom spinner */
+        .number-input-wrapper {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            min-width: 80px;
+            width: 80px;
+        }
+
+        .number-input-wrapper .slider-value-input {
+            padding-right: 30px; /* เว้นที่สำหรับปุ่ม */
+            border-radius: 6px;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .number-input-wrapper .slider-value-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Custom spinner buttons */
+        .number-input-wrapper .spinner-btn {
+            position: absolute;
+            right: 4px;
+            background: transparent;
+            color: #9f7aea; /* สีม่วง */
+            border: none;
+            width: 18px;
+            height: 10px;
+            cursor: pointer;
+            font-size: 10px;
+            line-height: 1;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0; /* ซ่อนในสถานะปกติ */
+            border-radius: 0;
+        }
+
+        /* แสดง spinner เมื่อ hover ที่ input wrapper */
+        .number-input-wrapper:hover .spinner-btn {
+            opacity: 1;
+        }
+
+        .number-input-wrapper .spinner-btn:hover {
+            color: #805ad5; /* สีม่วงเข้มขึ้นเมื่อ hover */
+            transform: scale(1.2);
+        }
+
+        .number-input-wrapper .spinner-btn:active {
+            transform: scale(1.0);
+            color: #6b46c1; /* สีม่วงเข้มมากเมื่อคลิก */
+        }
+
+        .number-input-wrapper .spinner-up {
+            top: 2px;
+        }
+
+        .number-input-wrapper .spinner-down {
+            bottom: 2px;
+        }
+
+        /* Toggle Switch สำหรับลายน้ำ (ขนาดเล็ก) */
+        .control-title-with-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .toggle-mini {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle-switch-mini {
+            position: relative;
+            width: 40px;
+            height: 20px;
+            background: #4a5568;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .toggle-switch-mini.active {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .toggle-slider-mini {
+            position: absolute;
+            top: 1px;
+            left: 1px;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        }
+
+        .toggle-switch-mini.active .toggle-slider-mini {
+            transform: translateX(20px);
+        }
+
+        .toggle-status-mini {
+            font-size: 0.75rem;
+            color: #667eea;
+            font-weight: 500;
+            min-width: 35px;
+        }
+
+        .toggle-switch-mini.active + .toggle-status-mini {
+            color: #48bb78;
         }
 
         .results {
@@ -915,37 +1036,55 @@
                         <div class="slider-group">
                             <label>ความสว่าง</label>
                             <input type="range" class="slider" id="brightness" min="-50" max="50" value="0">
-                            <input type="number" class="slider-value-input" id="brightnessInput" min="-50" max="50" value="0" title="ค่าความสว่าง">
+                            <div class="number-input-wrapper">
+                                <input type="number" class="slider-value-input" id="brightnessInput" min="-50" max="50" value="0" title="ค่าความสว่าง">
+                                <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                            </div>
                         </div>
                         <div class="slider-group">
                             <label>คอนทราสต์</label>
                             <input type="range" class="slider" id="contrast" min="-50" max="50" value="0">
-                            <input type="number" class="slider-value-input" id="contrastInput" min="-50" max="50" value="0" title="ค่าคอนทราสต์">
+                            <div class="number-input-wrapper">
+                                <input type="number" class="slider-value-input" id="contrastInput" min="-50" max="50" value="0" title="ค่าคอนทราสต์">
+                                <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                            </div>
                         </div>
                         <div class="slider-group">
                             <label>ความอิ่มตัว</label>
                             <input type="range" class="slider" id="saturation" min="-50" max="50" value="0">
-                            <input type="number" class="slider-value-input" id="saturationInput" min="-50" max="50" value="0" title="ความอิ่มตัวของสี">
+                            <div class="number-input-wrapper">
+                                <input type="number" class="slider-value-input" id="saturationInput" min="-50" max="50" value="0" title="ความอิ่มตัวของสี">
+                                <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                            </div>
                         </div>
                         <div class="slider-group">
                             <label>อุณหภูมิสี (K)</label>
                             <input type="range" class="slider" id="temperature" min="2000" max="8000" value="6500" step="100">
-                            <input type="number" class="slider-value-input" id="temperatureInput" min="2000" max="8000" value="6500" step="100" title="อุณหภูมิสีในแคลวิน">
+                            <div class="number-input-wrapper">
+                                <input type="number" class="slider-value-input" id="temperatureInput" min="2000" max="8000" value="6500" step="100" title="อุณหภูมิสีในแคลวิน">
+                                <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Watermark -->
                     <div class="control-group">
-                        <div class="control-title">
-                            <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-                            </svg>
-                            ลายน้ำ
-                        </div>
-                        <div class="watermark-toggle" style="margin-bottom: 15px;">
-                            <div class="button-group">
-                                <button class="option-btn active" id="watermarkEnabled" data-watermark-enabled="true">เปิดใช้</button>
-                                <button class="option-btn" id="watermarkDisabled" data-watermark-enabled="false">ปิดใช้</button>
+                        <div class="control-title-with-toggle">
+                            <div class="control-title">
+                                <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                                </svg>
+                                ลายน้ำ
+                            </div>
+                            <div class="toggle-mini">
+                                <div class="toggle-switch-mini active" id="watermarkToggle" onclick="toggleWatermark()">
+                                    <div class="toggle-slider-mini"></div>
+                                </div>
+                                <span class="toggle-status-mini" id="watermarkStatus">เปิด</span>
                             </div>
                         </div>
                         <div class="watermark-controls" id="watermarkControls">
@@ -961,12 +1100,20 @@
                             <div class="slider-group">
                                 <label>ความโปรงใส</label>
                                 <input type="range" class="slider" id="watermarkOpacity" min="10" max="100" value="50">
-                                <input type="number" class="slider-value-input" id="watermarkOpacityInput" min="10" max="100" value="50" title="ความโปรงใส (%)">
+                                <div class="number-input-wrapper">
+                                    <input type="number" class="slider-value-input" id="watermarkOpacityInput" min="10" max="100" value="50" title="ความโปรงใส (%)">
+                                    <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                    <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                                </div>
                             </div>
                             <div class="slider-group">
                                 <label>ขนาด (% พื้นที่)</label>
                                 <input type="range" class="slider" id="watermarkSize" min="2" max="20" value="4">
-                                <input type="number" class="slider-value-input" id="watermarkSizeInput" min="2" max="20" value="4" title="ขนาดลายน้ำ (% พื้นที่)">
+                                <div class="number-input-wrapper">
+                                    <input type="number" class="slider-value-input" id="watermarkSizeInput" min="2" max="20" value="4" title="ขนาดลายน้ำ (% พื้นที่)">
+                                    <button class="spinner-btn spinner-up" onclick="this.parentElement.querySelector('input').stepUp(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▲</button>
+                                    <button class="spinner-btn spinner-down" onclick="this.parentElement.querySelector('input').stepDown(); this.parentElement.querySelector('input').dispatchEvent(new Event('input'));">▼</button>
+                                </div>
                             </div>
                             <div class="control-title" style="margin-top: 15px; margin-bottom: 10px; font-size: 0.9rem;">ตำแหน่ง</div>
                             <div class="watermark-position-grid">
@@ -1059,6 +1206,36 @@
         </div>
     </div>
 
+    <script>
+        // Toggle Watermark Function
+        function toggleWatermark() {
+            const toggle = document.getElementById('watermarkToggle');
+            const status = document.getElementById('watermarkStatus');
+            const controls = document.getElementById('watermarkControls');
+            
+            toggle.classList.toggle('active');
+            
+            if (toggle.classList.contains('active')) {
+                status.textContent = 'เปิด';
+                controls.classList.remove('disabled');
+                // Update app watermark setting
+                if (window.imageProcessor) {
+                    window.imageProcessor.settings.watermark.enabled = true;
+                    window.imageProcessor.updateWatermarkState();
+                    window.imageProcessor.updatePreview();
+                }
+            } else {
+                status.textContent = 'ปิด';
+                controls.classList.add('disabled');
+                // Update app watermark setting
+                if (window.imageProcessor) {
+                    window.imageProcessor.settings.watermark.enabled = false;
+                    window.imageProcessor.updateWatermarkState();
+                    window.imageProcessor.updatePreview();
+                }
+            }
+        }
+    </script>
     <script src="app.js"></script>
 </body>
 </html>

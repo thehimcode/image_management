@@ -334,51 +334,8 @@ class ImageEditor {
             btn.addEventListener('touchstart', handlePositionClick, { passive: false });
         });
 
-        // Watermark toggle buttons with improved event handling
-        document.querySelectorAll('[data-watermark-enabled]').forEach(btn => {
-            // Remove any existing listeners first
-            btn.replaceWith(btn.cloneNode(true));
-        });
-        
-        // Add fresh event listeners
-        document.querySelectorAll('[data-watermark-enabled]').forEach(btn => {
-            let isProcessing = false;
-            
-            const handleToggleClick = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                
-                // Prevent double-clicks
-                if (isProcessing) return;
-                isProcessing = true;
-                
-                const button = e.target.closest('[data-watermark-enabled]');
-                if (!button) {
-                    isProcessing = false;
-                    return;
-                }
-                
-                // Add visual feedback
-                button.style.transform = 'scale(0.98)';
-                setTimeout(() => {
-                    button.style.transform = '';
-                }, 100);
-                
-                this.setActive(button, '[data-watermark-enabled]');
-                this.settings.watermark.enabled = button.dataset.watermarkEnabled === 'true';
-                this.toggleWatermarkControls();
-                this.updatePreview();
-                this.saveToStorage();
-                
-                // Reset processing flag after a short delay
-                setTimeout(() => {
-                    isProcessing = false;
-                }, 200);
-            };
-            
-            btn.addEventListener('click', handleToggleClick);
-            btn.addEventListener('touchstart', handleToggleClick, { passive: false });
-        });
+        // Watermark toggle - ใช้ toggle switch แทน buttons เดิม
+        // Event listener สำหรับ toggle จะถูกจัดการใน HTML inline function
 
         // Clear data button
         this.clearDataBtn.addEventListener('click', () => this.clearAllData());
@@ -487,10 +444,10 @@ class ImageEditor {
                 temperature: 6500
             },
             'grayscale': {
-                brightness: 5,
-                contrast: 10,
-                saturation: -100, // ลดความอิ่มตัวสีเป็น 0
-                temperature: 6500
+                brightness: 0,    // ปกติ (ตามที่คุณปรับ)
+                contrast: 5,      // เพิ่มเล็กน้อย (ตามที่คุณปรับ)
+                saturation: -100, // ขาวดำสมบูรณ์ (ตามที่คุณปรับ)
+                temperature: 6500 // neutral (ตามที่คุณปรับ)
             },
             'sepia': {
                 brightness: 8,
@@ -499,10 +456,10 @@ class ImageEditor {
                 temperature: 3500 // โทนอบอุ่น
             },
             'vintage': {
-                brightness: 10,
-                contrast: 20,
-                saturation: 30, // เพิ่มความอิ่มตัว
-                temperature: 3200 // โทนอบอุ่นมาก
+                brightness: -10,  // ปรับใหม่
+                contrast: -10,    // ปรับใหม่
+                saturation: -15,  // ปรับใหม่
+                temperature: 4900 // ปรับใหม่
             }
         };
 
@@ -679,8 +636,16 @@ class ImageEditor {
         this.temperatureSlider.value = 6500;
         this.temperatureInput.value = 6500;
         
-        // Reset watermark controls
-        this.setActive(document.querySelector('[data-watermark-enabled="true"]'), '[data-watermark-enabled]');
+        // Reset watermark controls - ใช้ toggle แทน
+        const watermarkToggle = document.getElementById('watermarkToggle');
+        const watermarkStatus = document.getElementById('watermarkStatus');
+        const watermarkControls = document.getElementById('watermarkControls');
+        
+        if (watermarkToggle) {
+            watermarkToggle.classList.add('active');
+            watermarkStatus.textContent = 'เปิด';
+            watermarkControls.classList.remove('disabled');
+        }
         this.watermarkOpacity.value = 50; // 50% = 0.5
         this.watermarkOpacityInput.value = 50;
         this.watermarkSize.value = 4; // 4%
@@ -825,7 +790,7 @@ class ImageEditor {
                 filter += 'sepia(70%) ';
                 break;
             case 'vintage':
-                filter += 'sepia(40%) saturate(1.4) contrast(1.1) brightness(1.1) hue-rotate(-10deg) ';
+                filter += 'sepia(40%) contrast(0.85) brightness(1.05) saturate(0.8) hue-rotate(-10deg) ';
                 break;
         }
         
@@ -1695,7 +1660,19 @@ class ImageEditor {
         this.setActiveByValue('[data-filter]', this.settings.filter);
         this.setActiveByValue('[data-format]', this.settings.format);
         this.setActiveByValue('[data-watermark-position]', this.settings.watermark.position);
-        this.setActiveByValue('[data-watermark-enabled]', this.settings.watermark.enabled.toString());
+        
+        // Update watermark toggle instead of old buttons
+        const watermarkToggle = document.getElementById('watermarkToggle');
+        const watermarkStatus = document.getElementById('watermarkStatus');
+        if (watermarkToggle && watermarkStatus) {
+            if (this.settings.watermark.enabled) {
+                watermarkToggle.classList.add('active');
+                watermarkStatus.textContent = 'เปิด';
+            } else {
+                watermarkToggle.classList.remove('active');
+                watermarkStatus.textContent = 'ปิด';
+            }
+        }
         
         // Update watermark controls state
         this.toggleWatermarkControls();
@@ -1714,14 +1691,18 @@ class ImageEditor {
             dataAttribute = 'data-format';
         } else if (selector.includes('watermark-position')) {
             dataAttribute = 'data-watermark-position';
-        } else if (selector.includes('watermark-enabled')) {
-            dataAttribute = 'data-watermark-enabled';
         }
+        // ลบ condition สำหรับ watermark-enabled เพราะใช้ toggle แล้ว
         
         const activeBtn = document.querySelector(`${selector}[${dataAttribute}="${value}"]`);
         if (activeBtn) {
             activeBtn.classList.add('active');
         }
+    }
+
+    // Method สำหรับอัปเดต watermark state
+    updateWatermarkState() {
+        this.toggleWatermarkControls();
     }
 
     clearStorageData() {
@@ -1826,5 +1807,5 @@ class ImageEditor {
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-    new ImageEditor();
+    window.imageProcessor = new ImageEditor();
 });
