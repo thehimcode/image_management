@@ -8,6 +8,7 @@ class ImageEditor {
             filter: 'none',
             brightness: 0,
             contrast: 0,
+            saturation: 0,
             temperature: 6500,
             format: 'webp',
             watermark: {
@@ -58,11 +59,13 @@ class ImageEditor {
         // Control elements
         this.brightnessSlider = document.getElementById('brightness');
         this.contrastSlider = document.getElementById('contrast');
+        this.saturationSlider = document.getElementById('saturation');
         this.temperatureSlider = document.getElementById('temperature');
         
         // Input elements (combined value + input)
         this.brightnessInput = document.getElementById('brightnessInput');
         this.contrastInput = document.getElementById('contrastInput');
+        this.saturationInput = document.getElementById('saturationInput');
         this.temperatureInput = document.getElementById('temperatureInput');
         
         this.processBtn = document.getElementById('processBtn');
@@ -153,6 +156,10 @@ class ImageEditor {
                 
                 this.setActive(button, '[data-filter]');
                 this.settings.filter = button.dataset.filter;
+                
+                // Apply filter preset adjustments
+                this.applyFilterPreset(button.dataset.filter);
+                
                 this.updatePreview();
                 this.saveToStorage();
             };
@@ -201,6 +208,22 @@ class ImageEditor {
             this.saveToStorage();
         });
 
+        this.saturationSlider.addEventListener('input', (e) => {
+            this.settings.saturation = parseInt(e.target.value);
+            this.saturationInput.value = e.target.value;
+            this.updatePreview();
+            this.saveToStorage();
+        });
+
+        this.saturationInput.addEventListener('input', (e) => {
+            const value = Math.max(-50, Math.min(50, parseInt(e.target.value) || 0));
+            e.target.value = value;
+            this.settings.saturation = value;
+            this.saturationSlider.value = value;
+            this.updatePreview();
+            this.saveToStorage();
+        });
+
         this.temperatureSlider.addEventListener('input', (e) => {
             this.settings.temperature = parseInt(e.target.value);
             this.temperatureInput.value = e.target.value;
@@ -216,6 +239,9 @@ class ImageEditor {
             this.updatePreview();
             this.saveToStorage();
         });
+
+        // Double-click to reset sliders to default values
+        this.setupSliderReset();
 
         // Process
         this.processBtn.addEventListener('click', () => this.processImages());
@@ -451,6 +477,165 @@ class ImageEditor {
         activeElement.classList.add('active');
     }
 
+    applyFilterPreset(filterType) {
+        // Define presets for each filter type
+        const presets = {
+            'none': {
+                brightness: 0,
+                contrast: 0,
+                saturation: 0,
+                temperature: 6500
+            },
+            'grayscale': {
+                brightness: 5,
+                contrast: 10,
+                saturation: -100, // ลดความอิ่มตัวสีเป็น 0
+                temperature: 6500
+            },
+            'sepia': {
+                brightness: 8,
+                contrast: 15,
+                saturation: -20, // ลดความอิ่มตัวเล็กน้อย
+                temperature: 3500 // โทนอบอุ่น
+            },
+            'vintage': {
+                brightness: 10,
+                contrast: 20,
+                saturation: 30, // เพิ่มความอิ่มตัว
+                temperature: 3200 // โทนอบอุ่นมาก
+            }
+        };
+
+        const preset = presets[filterType];
+        if (preset) {
+            // Update settings
+            this.settings.brightness = preset.brightness;
+            this.settings.contrast = preset.contrast;
+            this.settings.saturation = preset.saturation;
+            this.settings.temperature = preset.temperature;
+
+            // Update UI controls
+            this.updateColorAdjustmentUI();
+        }
+    }
+
+    updateColorAdjustmentUI() {
+        // Update sliders
+        if (this.brightnessSlider) this.brightnessSlider.value = this.settings.brightness;
+        if (this.contrastSlider) this.contrastSlider.value = this.settings.contrast;
+        if (this.saturationSlider) this.saturationSlider.value = this.settings.saturation;
+        if (this.temperatureSlider) this.temperatureSlider.value = this.settings.temperature;
+
+        // Update inputs
+        if (this.brightnessInput) this.brightnessInput.value = this.settings.brightness;
+        if (this.contrastInput) this.contrastInput.value = this.settings.contrast;
+        if (this.saturationInput) this.saturationInput.value = this.settings.saturation;
+        if (this.temperatureInput) this.temperatureInput.value = this.settings.temperature;
+    }
+
+    setupSliderReset() {
+        // Double-click reset for brightness
+        if (this.brightnessSlider) {
+            this.brightnessSlider.addEventListener('dblclick', () => {
+                this.resetSlider('brightness', 0);
+            });
+        }
+        
+        // Double-click reset for contrast
+        if (this.contrastSlider) {
+            this.contrastSlider.addEventListener('dblclick', () => {
+                this.resetSlider('contrast', 0);
+            });
+        }
+        
+        // Double-click reset for saturation
+        if (this.saturationSlider) {
+            this.saturationSlider.addEventListener('dblclick', () => {
+                this.resetSlider('saturation', 0);
+            });
+        }
+        
+        // Double-click reset for temperature
+        if (this.temperatureSlider) {
+            this.temperatureSlider.addEventListener('dblclick', () => {
+                this.resetSlider('temperature', 6500);
+            });
+        }
+        
+        // Double-click reset for watermark opacity
+        if (this.watermarkOpacity) {
+            this.watermarkOpacity.addEventListener('dblclick', () => {
+                this.resetWatermarkSlider('opacity', 50); // 50% default
+            });
+        }
+        
+        // Double-click reset for watermark size
+        if (this.watermarkSize) {
+            this.watermarkSize.addEventListener('dblclick', () => {
+                this.resetWatermarkSlider('size', 4); // 4% default
+            });
+        }
+    }
+
+    resetSlider(type, defaultValue) {
+        // Update settings
+        this.settings[type] = defaultValue;
+        
+        // Update UI elements
+        const slider = this[`${type}Slider`];
+        const input = this[`${type}Input`];
+        
+        if (slider) slider.value = defaultValue;
+        if (input) input.value = defaultValue;
+        
+        // Update preview and save
+        this.updatePreview();
+        this.saveToStorage();
+        
+        // Visual feedback - add a subtle animation
+        if (slider) {
+            slider.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                slider.style.transform = 'scale(1)';
+            }, 150);
+        }
+    }
+
+    resetWatermarkSlider(type, defaultValue) {
+        // Update watermark settings
+        if (type === 'opacity') {
+            this.settings.watermark.opacity = defaultValue / 100; // Convert to 0-1 range
+            // Update UI elements
+            if (this.watermarkOpacity) this.watermarkOpacity.value = defaultValue;
+            if (this.watermarkOpacityInput) this.watermarkOpacityInput.value = defaultValue;
+            
+            // Visual feedback
+            if (this.watermarkOpacity) {
+                this.watermarkOpacity.style.transform = 'scale(1.05)';
+                setTimeout(() => {
+                    this.watermarkOpacity.style.transform = 'scale(1)';
+                }, 150);
+            }
+        } else if (type === 'size') {
+            this.settings.watermark.size = defaultValue;
+            // Update UI elements
+            if (this.watermarkSize) this.watermarkSize.value = defaultValue;
+            if (this.watermarkSizeInput) this.watermarkSizeInput.value = defaultValue;
+            
+            // Visual feedback
+            if (this.watermarkSize) {
+                this.watermarkSize.style.transform = 'scale(1.05)';
+                setTimeout(() => {
+                    this.watermarkSize.style.transform = 'scale(1)';
+                }, 150);
+            }
+        }
+        
+        // Update preview and save
+        this.updatePreview();
+        this.saveToStorage();
+    }
+
     resetToDefaults() {
         // Reset settings to default values
         this.settings = {
@@ -458,6 +643,7 @@ class ImageEditor {
             filter: 'none',
             brightness: 0,
             contrast: 0,
+            saturation: 0,
             temperature: 6500,
             format: 'webp',
             watermark: {
@@ -488,6 +674,8 @@ class ImageEditor {
         this.brightnessInput.value = 0;
         this.contrastSlider.value = 0;
         this.contrastInput.value = 0;
+        this.saturationSlider.value = 0;
+        this.saturationInput.value = 0;
         this.temperatureSlider.value = 6500;
         this.temperatureInput.value = 6500;
         
@@ -621,6 +809,7 @@ class ImageEditor {
         let filter = '';
         filter += `brightness(${100 + this.settings.brightness}%) `;
         filter += `contrast(${100 + this.settings.contrast}%) `;
+        filter += `saturate(${100 + this.settings.saturation}%) `;
         
         // Add color temperature filter
         const tempFilter = this.getTemperatureFilter(this.settings.temperature);
@@ -634,6 +823,9 @@ class ImageEditor {
                 break;
             case 'sepia':
                 filter += 'sepia(70%) ';
+                break;
+            case 'vintage':
+                filter += 'sepia(40%) saturate(1.4) contrast(1.1) brightness(1.1) hue-rotate(-10deg) ';
                 break;
         }
         
@@ -683,15 +875,15 @@ class ImageEditor {
         g = Math.max(0, Math.min(255, g)) / 255;
         b = Math.max(0, Math.min(255, b)) / 255;
         
-        // Create sepia-like matrix effect for color temperature
+        // Create filter effect for color temperature
         const strength = Math.abs(kelvin - 6500) / 2500; // 0-1 strength based on deviation from neutral
         
         if (kelvin < 6500) {
-            // Warm (more red/yellow)
-            return `sepia(${strength * 0.3}) saturate(${1 + strength * 0.2}) hue-rotate(${-10 * strength}deg)`;
+            // Warm (more red/yellow) - เมื่อค่า K ต่ำ ให้โทนอุ่น
+            return `sepia(${strength * 0.4}) saturate(${1 + strength * 0.3}) hue-rotate(${-30 * strength}deg)`;
         } else if (kelvin > 6500) {
-            // Cool (more blue)
-            return `saturate(${1 + strength * 0.1}) hue-rotate(${15 * strength}deg)`;
+            // Cool (more blue) - เมื่อค่า K สูง ให้โทนเย็น  
+            return `saturate(${1 + strength * 0.2}) hue-rotate(${40 * strength}deg) contrast(${1 + strength * 0.1})`;
         }
         
         return '';
@@ -1476,6 +1668,11 @@ class ImageEditor {
         if (this.contrastSlider) {
             this.contrastSlider.value = this.settings.contrast;
             this.contrastInput.value = this.settings.contrast;
+        }
+        
+        if (this.saturationSlider) {
+            this.saturationSlider.value = this.settings.saturation;
+            this.saturationInput.value = this.settings.saturation;
         }
         
         if (this.temperatureSlider) {

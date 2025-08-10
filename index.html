@@ -245,6 +245,12 @@
             outline: none;
             appearance: none;
             min-width: 100px;
+            transition: transform 0.15s ease;
+            cursor: pointer;
+        }
+
+        .slider:hover {
+            transform: scale(1.02);
         }
 
         .slider::-webkit-slider-thumb {
@@ -265,6 +271,39 @@
             cursor: pointer;
             border: none;
             box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        /* Temperature slider with color gradient */
+        #temperature {
+            background: linear-gradient(to right, 
+                #ff8c42 0%,     /* อุ่นมาก - ส้ม (2000K) */
+                #ffdb99 20%,    /* อุ่น - เหลืองส้ม (3000K) */
+                #ffffff 50%,    /* กลาง - ขาว (6500K) */
+                #87ceeb 80%,    /* เย็น - ฟ้าอ่อน (7000K) */
+                #4a9eff 100%    /* เย็นมาก - ฟ้าเข้ม (8000K) */
+            );
+            height: 8px; /* ทำให้หนาขึ้นเล็กน้อยเพื่อให้เห็นสีชัด */
+        }
+
+        #temperature::-webkit-slider-thumb {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+            border: 2px solid #ffffff;
+        }
+
+        #temperature::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            cursor: pointer;
+            border: 2px solid #ffffff;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
         }
 
         .slider-value {
@@ -835,7 +874,7 @@
                     <div class="control-group">
                         <div class="control-title">
                             <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7 3v3H4v2h3v11a1 1 0 001 1h11v3h2v-3h3v-2h-3V7a1 1 0 00-1-1H9V3H7zM9 8h10v10H9V8z"></path>
                             </svg>
                             อัตราส่วนการครอป
                         </div>
@@ -853,7 +892,7 @@
                     <div class="control-group">
                         <div class="control-title">
                             <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 4V2a1 1 0 011-1h1a1 1 0 011 1v2h4V2a1 1 0 011-1h1a1 1 0 011 1v2h1a2 2 0 012 2v1H3V6a2 2 0 012-2h1zM3 9h18v10a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707L15 12.414V19a1 1 0 01-.553.894l-4 2A1 1 0 019 21v-8.586L3.293 6.707A1 1 0 013 6V4z"></path>
                             </svg>
                             ฟิลเตอร์
                         </div>
@@ -861,6 +900,7 @@
                             <button class="option-btn active" data-filter="none">ไม่มี</button>
                             <button class="option-btn" data-filter="grayscale">ขาวดำ</button>
                             <button class="option-btn" data-filter="sepia">เซเปีย</button>
+                            <button class="option-btn" data-filter="vintage">วินเทจ</button>
                         </div>
                     </div>
 
@@ -883,6 +923,11 @@
                             <input type="number" class="slider-value-input" id="contrastInput" min="-50" max="50" value="0" title="ค่าคอนทราสต์">
                         </div>
                         <div class="slider-group">
+                            <label>ความอิ่มตัว</label>
+                            <input type="range" class="slider" id="saturation" min="-50" max="50" value="0">
+                            <input type="number" class="slider-value-input" id="saturationInput" min="-50" max="50" value="0" title="ความอิ่มตัวของสี">
+                        </div>
+                        <div class="slider-group">
                             <label>อุณหภูมิสี (K)</label>
                             <input type="range" class="slider" id="temperature" min="2000" max="8000" value="6500" step="100">
                             <input type="number" class="slider-value-input" id="temperatureInput" min="2000" max="8000" value="6500" step="100" title="อุณหภูมิสีในแคลวิน">
@@ -893,7 +938,7 @@
                     <div class="control-group">
                         <div class="control-title">
                             <svg class="w-5 h-5 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 20px; height: 20px;">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4 4 4 0 004-4V5z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
                             </svg>
                             ลายน้ำ
                         </div>
@@ -910,7 +955,7 @@
                                     <svg class="w-4 h-4 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"></path>
                                     </svg>
-                                    เปลี่ยนลายน้ำ (หรือใช้ตัวเริ่มต้น)
+                                    เปลี่ยนลายน้ำ
                                 </button>
                             </div>
                             <div class="slider-group">
@@ -950,7 +995,8 @@
                                 </button>
                                 <button class="option-btn" data-watermark-position="center" title="กลาง">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                        <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"></rect>
                                     </svg>
                                 </button>
                                 <button class="option-btn" data-watermark-position="middle-right" title="กลางขวา">
