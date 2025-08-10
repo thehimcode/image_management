@@ -142,6 +142,71 @@
             margin: 0 auto;
         }
 
+        /* Undo/Redo Controls */
+        .history-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .history-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(26, 32, 44, 0.9);
+            color: #e2e8f0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .history-btn:hover {
+            background: rgba(102, 126, 234, 0.8);
+            border-color: rgba(102, 126, 234, 0.4);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .history-btn:active {
+            transform: translateY(0);
+        }
+
+        .history-btn:disabled {
+            background: rgba(26, 32, 44, 0.5);
+            color: #4a5568;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .history-btn:disabled:hover {
+            background: rgba(26, 32, 44, 0.5);
+            border-color: rgba(102, 126, 234, 0.2);
+            transform: none;
+        }
+
+        .preview-area {
+            background: linear-gradient(145deg, #1a202c, #2d3748);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #4a5568;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 400px;
+            position: relative; /* เพิ่มเพื่อให้ history controls วางได้ */
+        }
+
         .controls {
             background: transparent;
             border-radius: 0;
@@ -153,6 +218,7 @@
             margin-bottom: 20px;
             padding-bottom: 15px;
             border-bottom: 1px solid #4a5568;
+        }
         }
 
         .control-group:last-child {
@@ -981,6 +1047,20 @@
             <div class="editor-grid">
                 <!-- Preview Area -->
                 <div class="preview-area">
+                    <!-- History Controls -->
+                    <div class="history-controls">
+                        <button class="history-btn" id="undoBtn" title="Undo (Ctrl+Z)" disabled>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
+                            </svg>
+                        </button>
+                        <button class="history-btn" id="redoBtn" title="Redo (Ctrl+Y)" disabled>
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"/>
+                            </svg>
+                        </button>
+                    </div>
+                    
                     <canvas id="canvas" class="preview-canvas"></canvas>
                     <div class="nav-controls">
                         <button class="nav-btn" id="prevBtn">← ก่อนหน้า</button>
@@ -1223,6 +1303,7 @@
                     window.imageProcessor.settings.watermark.enabled = true;
                     window.imageProcessor.updateWatermarkState();
                     window.imageProcessor.updatePreview();
+                    window.imageProcessor.saveState(); // Save state for undo/redo
                 }
             } else {
                 status.textContent = 'ปิด';
@@ -1232,6 +1313,7 @@
                     window.imageProcessor.settings.watermark.enabled = false;
                     window.imageProcessor.updateWatermarkState();
                     window.imageProcessor.updatePreview();
+                    window.imageProcessor.saveState(); // Save state for undo/redo
                 }
             }
         }

@@ -20,6 +20,11 @@ class ImageEditor {
             }
         };
         
+        // History system for undo/redo
+        this.history = [];
+        this.historyIndex = -1;
+        this.maxHistorySize = 50;
+        
         // Store instance for global access
         ImageEditor.instance = this;
         
@@ -139,6 +144,7 @@ class ImageEditor {
                 this.settings.crop = button.dataset.crop;
                 this.updatePreview();
                 this.saveToStorage();
+                this.saveState(); // Save state for undo/redo
             };
             
             btn.addEventListener('click', handleCropClick);
@@ -162,6 +168,7 @@ class ImageEditor {
                 
                 this.updatePreview();
                 this.saveToStorage();
+                this.saveState(); // Save state for undo/redo
             };
             
             btn.addEventListener('click', handleFilterClick);
@@ -192,6 +199,11 @@ class ImageEditor {
             this.saveToStorage();
         });
 
+        // Save state on brightness change (mouseup/touchend for sliders)
+        this.brightnessSlider.addEventListener('mouseup', () => this.saveState());
+        this.brightnessSlider.addEventListener('touchend', () => this.saveState());
+        this.brightnessInput.addEventListener('change', () => this.saveState());
+
         this.contrastSlider.addEventListener('input', (e) => {
             this.settings.contrast = parseInt(e.target.value);
             this.contrastInput.value = e.target.value;
@@ -207,6 +219,11 @@ class ImageEditor {
             this.updatePreview();
             this.saveToStorage();
         });
+
+        // Save state on contrast change
+        this.contrastSlider.addEventListener('mouseup', () => this.saveState());
+        this.contrastSlider.addEventListener('touchend', () => this.saveState());
+        this.contrastInput.addEventListener('change', () => this.saveState());
 
         this.saturationSlider.addEventListener('input', (e) => {
             this.settings.saturation = parseInt(e.target.value);
@@ -224,6 +241,11 @@ class ImageEditor {
             this.saveToStorage();
         });
 
+        // Save state on saturation change
+        this.saturationSlider.addEventListener('mouseup', () => this.saveState());
+        this.saturationSlider.addEventListener('touchend', () => this.saveState());
+        this.saturationInput.addEventListener('change', () => this.saveState());
+
         this.temperatureSlider.addEventListener('input', (e) => {
             this.settings.temperature = parseInt(e.target.value);
             this.temperatureInput.value = e.target.value;
@@ -240,6 +262,11 @@ class ImageEditor {
             this.saveToStorage();
         });
 
+        // Save state on temperature change
+        this.temperatureSlider.addEventListener('mouseup', () => this.saveState());
+        this.temperatureSlider.addEventListener('touchend', () => this.saveState());
+        this.temperatureInput.addEventListener('change', () => this.saveState());
+
         // Double-click to reset sliders to default values
         this.setupSliderReset();
 
@@ -255,12 +282,39 @@ class ImageEditor {
         // Watermark
         this.watermarkInput.addEventListener('change', (e) => this.handleWatermark(e.target.files[0]));
         
+        // History controls
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        
+        if (undoBtn) {
+            undoBtn.addEventListener('click', () => this.undo());
+        }
+        
+        if (redoBtn) {
+            redoBtn.addEventListener('click', () => this.redo());
+        }
+        
+        // Keyboard shortcuts for undo/redo
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && !e.shiftKey && e.key === 'z') {
+                e.preventDefault();
+                this.undo();
+            } else if ((e.ctrlKey && e.shiftKey && e.key === 'Z') || (e.ctrlKey && e.key === 'y')) {
+                e.preventDefault();
+                this.redo();
+            }
+        });
+        
         this.watermarkOpacity.addEventListener('input', (e) => {
             this.settings.watermark.opacity = parseInt(e.target.value) / 100;
             this.watermarkOpacityInput.value = e.target.value;
             this.updatePreview();
             this.saveToStorage();
         });
+
+        // Save state on watermark opacity change
+        this.watermarkOpacity.addEventListener('mouseup', () => this.saveState());
+        this.watermarkOpacity.addEventListener('touchend', () => this.saveState());
 
         this.watermarkOpacityInput.addEventListener('input', (e) => {
             const value = Math.max(10, Math.min(100, parseInt(e.target.value) || 50));
@@ -271,12 +325,18 @@ class ImageEditor {
             this.saveToStorage();
         });
 
+        this.watermarkOpacityInput.addEventListener('change', () => this.saveState());
+
         this.watermarkSize.addEventListener('input', (e) => {
             this.settings.watermark.size = parseInt(e.target.value);
             this.watermarkSizeInput.value = e.target.value;
             this.updatePreview();
             this.saveToStorage();
         });
+
+        // Save state on watermark size change
+        this.watermarkSize.addEventListener('mouseup', () => this.saveState());
+        this.watermarkSize.addEventListener('touchend', () => this.saveState());
 
         this.watermarkSizeInput.addEventListener('input', (e) => {
             const value = Math.max(2, Math.min(20, parseInt(e.target.value) || 5));
@@ -286,6 +346,8 @@ class ImageEditor {
             this.updatePreview();
             this.saveToStorage();
         });
+
+        this.watermarkSizeInput.addEventListener('change', () => this.saveState());
 
         // Watermark position buttons with improved event handling
         document.querySelectorAll('[data-watermark-position]').forEach(btn => {
@@ -323,6 +385,7 @@ class ImageEditor {
                 this.settings.watermark.position = button.dataset.watermarkPosition;
                 this.updatePreview();
                 this.saveToStorage();
+                this.saveState(); // Save state for undo/redo
                 
                 // Reset processing flag after a short delay
                 setTimeout(() => {
@@ -372,6 +435,85 @@ class ImageEditor {
         } catch (error) {
             console.error('❌ Error loading watermark:', error);
             alert('เกิดข้อผิดพลาดในการโหลดลายน้ำ');
+        }
+    }
+
+    // History Management System
+    saveState() {
+        // Remove any future history if we're not at the end
+        if (this.historyIndex < this.history.length - 1) {
+            this.history = this.history.slice(0, this.historyIndex + 1);
+        }
+        
+        // Create a deep copy of current settings (excluding non-serializable watermark image)
+        const settingsCopy = JSON.parse(JSON.stringify(this.settings));
+        const state = {
+            settings: settingsCopy,
+            watermarkImage: this.settings.watermark.image, // Keep reference to actual image
+            timestamp: Date.now()
+        };
+        
+        // Add to history
+        this.history.push(state);
+        
+        // Limit history size
+        if (this.history.length > this.maxHistorySize) {
+            this.history.shift();
+        } else {
+            this.historyIndex++;
+        }
+        
+        this.updateHistoryButtons();
+        console.log('💾 State saved to history:', this.historyIndex + 1, '/', this.history.length);
+    }
+    
+    undo() {
+        if (this.historyIndex > 0) {
+            this.historyIndex--;
+            this.restoreState(this.history[this.historyIndex]);
+            console.log('↶ Undo to state:', this.historyIndex + 1, '/', this.history.length);
+        }
+    }
+    
+    redo() {
+        if (this.historyIndex < this.history.length - 1) {
+            this.historyIndex++;
+            this.restoreState(this.history[this.historyIndex]);
+            console.log('↷ Redo to state:', this.historyIndex + 1, '/', this.history.length);
+        }
+    }
+    
+    restoreState(state) {
+        // Restore settings
+        this.settings = JSON.parse(JSON.stringify(state.settings));
+        
+        // Restore watermark image if it exists
+        if (state.watermarkImage) {
+            this.settings.watermark.image = state.watermarkImage;
+        }
+        
+        // Update UI to match restored settings
+        this.restoreSettingsUI();
+        
+        // Update preview
+        this.updatePreview();
+        
+        // Update history buttons
+        this.updateHistoryButtons();
+    }
+    
+    updateHistoryButtons() {
+        const undoBtn = document.getElementById('undoBtn');
+        const redoBtn = document.getElementById('redoBtn');
+        
+        if (undoBtn) {
+            undoBtn.disabled = this.historyIndex <= 0;
+            undoBtn.title = this.historyIndex <= 0 ? 'ไม่สามารถย้อนกลับได้' : `ย้อนกลับ (${this.history.length - this.historyIndex} ขั้นตอน)`;
+        }
+        
+        if (redoBtn) {
+            redoBtn.disabled = this.historyIndex >= this.history.length - 1;
+            redoBtn.title = this.historyIndex >= this.history.length - 1 ? 'ไม่สามารถทำซ้ำได้' : `ทำซ้ำ (${this.history.length - this.historyIndex - 1} ขั้นตอน)`;
         }
     }
 
@@ -548,6 +690,7 @@ class ImageEditor {
         // Update preview and save
         this.updatePreview();
         this.saveToStorage();
+        this.saveState(); // Save state for undo/redo
         
         // Visual feedback - add a subtle animation
         if (slider) {
@@ -591,6 +734,7 @@ class ImageEditor {
         // Update preview and save
         this.updatePreview();
         this.saveToStorage();
+        this.saveState(); // Save state for undo/redo
     }
 
     resetToDefaults() {
@@ -687,6 +831,11 @@ class ImageEditor {
             this.showEditor();
             this.updatePreview();
             this.saveToStorage(); // Save after loading images
+            
+            // Reset history and save initial state
+            this.history = [];
+            this.historyIndex = -1;
+            this.saveState(); // Save initial state for undo/redo
         }
     }
 
