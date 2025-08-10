@@ -13,9 +13,9 @@ class ImageEditor {
             watermark: {
                 enabled: true, // เปิดใช้ลายน้ำตั้งต้น
                 image: null,
-                opacity: 0.5,
-                size: 5, // percentage of crop area
-                position: 'top-right'
+                opacity: 0.5, // 50% (ความโปรงใส 50)
+                size: 4, // 4% (ขนาด 4%)
+                position: 'top-right' // ตำแหน่ง บนขวา
             }
         };
         
@@ -451,6 +451,58 @@ class ImageEditor {
         activeElement.classList.add('active');
     }
 
+    resetToDefaults() {
+        // Reset settings to default values
+        this.settings = {
+            crop: 'original',
+            filter: 'none',
+            brightness: 0,
+            contrast: 0,
+            temperature: 6500,
+            format: 'webp',
+            watermark: {
+                enabled: true,
+                image: this.settings.watermark.image, // Keep loaded watermark image
+                opacity: 0.5, // 50% (ความโปรงใส 50)
+                size: 4, // 4% (ขนาด 4%)
+                position: 'top-right' // ตำแหน่ง บนขวา
+            }
+        };
+
+        // Update UI controls to reflect defaults
+        this.updateUIToDefaults();
+    }
+
+    updateUIToDefaults() {
+        // Reset crop ratio buttons
+        this.setActive(document.querySelector('[data-crop="original"]'), '[data-crop]');
+        
+        // Reset filter buttons
+        this.setActive(document.querySelector('[data-filter="none"]'), '[data-filter]');
+        
+        // Reset format buttons
+        this.setActive(document.querySelector('[data-format="webp"]'), '[data-format]');
+        
+        // Reset sliders and inputs
+        this.brightnessSlider.value = 0;
+        this.brightnessInput.value = 0;
+        this.contrastSlider.value = 0;
+        this.contrastInput.value = 0;
+        this.temperatureSlider.value = 6500;
+        this.temperatureInput.value = 6500;
+        
+        // Reset watermark controls
+        this.setActive(document.querySelector('[data-watermark-enabled="true"]'), '[data-watermark-enabled]');
+        this.watermarkOpacity.value = 50; // 50% = 0.5
+        this.watermarkOpacityInput.value = 50;
+        this.watermarkSize.value = 4; // 4%
+        this.watermarkSizeInput.value = 4;
+        this.setActive(document.querySelector('[data-watermark-position="top-right"]'), '[data-watermark-position]');
+        
+        // Update watermark controls visibility
+        this.toggleWatermarkControls();
+    }
+
     async handleFiles(files) {
         const imageFiles = Array.from(files).filter(file => file.type.startsWith('image/'));
         
@@ -460,6 +512,9 @@ class ImageEditor {
         }
 
         this.images = [];
+        
+        // Reset to default settings when new images are uploaded
+        this.resetToDefaults();
         
         for (const file of imageFiles) {
             try {
